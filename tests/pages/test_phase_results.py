@@ -61,9 +61,9 @@ def test_phase_statuses_are_contiguous_and_honest() -> None:
         "completed",
         "completed",
         "completed",
-        "completed",
-        "completed",
         "next",
+        "research",
+        "planned",
         "planned",
         "research",
         "research",
@@ -84,15 +84,21 @@ def test_phase_statuses_are_contiguous_and_honest() -> None:
     assert phases[10]["commit"] == PHASE_RESEARCH_COMMIT
 
     project = cast(JsonObject, document["project"])
-    assert project["last_completed_phase"] == "5B"
-    assert project["next_phase"] == "5C"
+    completed = [phase for phase in phases if phase["status"] == "completed"]
+    assert project["last_completed_phase"] == completed[-1]["id"] == 4
+    assert [p["id"] for p in phases if p["status"] == "next"] == [project["next_phase"]] == ["5A"]
+    assert cast(JsonObject, document["summary"])["completed_phases"] == len(completed)
 
 
 def test_completed_phase_artifacts_exist_and_link_to_fixed_commits() -> None:
     document = build_document()
     phases = cast(list[JsonObject], document["phases"])
 
-    evidenced_phases = [phase for phase in phases if phase["status"] in {"completed", "research"}]
+    evidenced_phases = [
+        phase
+        for phase in phases
+        if phase["status"] in {"completed", "research"} or phase.get("commit")
+    ]
     for phase in evidenced_phases:
         commit = cast(str, phase["commit"])
         artifacts = cast(list[JsonObject], phase["artifacts"])
@@ -109,6 +115,9 @@ def test_every_public_sample_is_an_exact_decodable_round_trip() -> None:
     samples = cast(list[JsonObject], document["samples"])
 
     assert len(samples) == 5
+    summary = cast(JsonObject, document["summary"])
+    assert summary["public_samples"] == len(samples)
+    assert summary["exact_public_samples"] == sum(s["exact_match"] is True for s in samples)
     for sample in samples:
         assert isinstance(sample["description"], str)
         assert sample["description"]
@@ -183,6 +192,8 @@ def test_static_site_prioritizes_current_results_and_progressive_disclosure() ->
     javascript = (PROJECT_ROOT / "pages" / "site.js").read_text(encoding="utf-8")
 
     assert 'id="results"' in html
+    assert 'data-summary="exact_public_samples"' in html
+    assert "<strong>100%</strong>" not in html
     assert 'id="samples"' in html
     assert "暗号化と復元の確認" in html
     assert "5種類の架空の固定文" in html

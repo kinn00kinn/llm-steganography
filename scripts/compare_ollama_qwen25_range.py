@@ -108,7 +108,7 @@ def main() -> int:
             xor_whiten(recovered_transport, stego_key), master_key
         )
         decode_seconds = time.perf_counter() - started
-        if recovered != args.secret:
+        if recovered != compact.normalized_text:
             raise RuntimeError("direct Ollama Range channel recovered a different secret")
 
         started = time.perf_counter()

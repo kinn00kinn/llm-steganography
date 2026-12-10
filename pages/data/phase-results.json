@@ -4,8 +4,8 @@
     "name": "llm-steganography",
     "repository": "kinn00kinn/llm-steganography",
     "repository_url": "https://github.com/kinn00kinn/llm-steganography",
-    "last_completed_phase": "5B",
-    "next_phase": "5C"
+    "last_completed_phase": 4,
+    "next_phase": "5A"
   },
   "publication": {
     "mode": "static_pre_generated_samples",
@@ -14,13 +14,14 @@
     "contains_real_secrets": false
   },
   "summary": {
-    "completed_phases": 7,
+    "completed_phases": 5,
     "phase_one_tests": 48,
     "seeded_round_trips": 1000,
     "secure_round_trips": 500,
     "range_round_trips": 2000,
     "model_integration_tests": 30,
-    "public_samples": 5
+    "public_samples": 5,
+    "exact_public_samples": 5
   },
   "phases": [
     {
@@ -296,16 +297,16 @@
     {
       "id": "5A",
       "name": "カバー文の容量計測",
-      "status": "completed",
-      "summary": "15サンプルの初期計測で、下位10%点の容量は173.3 bitsと判明。",
-      "exit_criterion": "容量分布を計測し、要求水準を判定できる基準を作る。",
+      "status": "next",
+      "summary": "予備計測15件。生エントロピーの500文字換算値の下位10%点は173.3 bits。",
+      "exit_criterion": "固定条件の100〜1,000件から生エントロピーの500文字換算値の下位10%点を再集計できる。",
       "evidence": [
         {
           "label": "計測サンプル",
           "value": "15"
         },
         {
-          "label": "下位10%点の容量",
+          "label": "予備計測の下位10%点 / 500文字換算",
           "value": "173.3 bits"
         },
         {
@@ -336,9 +337,9 @@
     {
       "id": "5B",
       "name": "プロンプト・生成設定の探索",
-      "status": "completed",
+      "status": "research",
       "summary": "生のLLMエントロピーでは、ニュース形式の下位10%点が435.3 bitsへ改善。実際の埋め込み容量は再計測が必要。",
-      "exit_criterion": "比較した設定の中から、次の実チャネル計測に使う候補を選ぶ。",
+      "exit_criterion": "同じ条件で候補を比較し、500文字以内で完全復元できたbit数の分布と失敗件数を記録する。",
       "evidence": [
         {
           "label": "初期の下位10%点",
@@ -367,11 +368,6 @@
           "label": "比較デモ",
           "path": "scripts/demo_e2e_steg.py",
           "url": "https://github.com/kinn00kinn/llm-steganography/blob/d2d680668e4840c6c7405790c53e742180ed142d/scripts/demo_e2e_steg.py"
-        },
-        {
-          "label": "計測ベースライン",
-          "path": "config/models/qwen3-1.7b-debug-baseline.json",
-          "url": "https://github.com/kinn00kinn/llm-steganography/blob/d2d680668e4840c6c7405790c53e742180ed142d/config/models/qwen3-1.7b-debug-baseline.json"
         }
       ],
       "commit": "d2d680668e4840c6c7405790c53e742180ed142d",
@@ -381,9 +377,9 @@
     {
       "id": "5C",
       "name": "秘密文のLLM圧縮",
-      "status": "next",
+      "status": "planned",
       "summary": "100文字の秘密文を、復元可能なままどこまで小さくできるか計測する。",
-      "exit_criterion": "代表的な100文字の合成秘密文100件の符号長分布を確定する。",
+      "exit_criterion": "100文字の合成秘密文100件を完全復元し、実際の符号長のp90を集計する。",
       "evidence": [],
       "artifacts": []
     },
@@ -453,16 +449,12 @@
       "exit_criterion": "実LLMの決定的整数頻度で、暗号化payloadを長さの別途共有なしに完全復元する。",
       "evidence": [
         {
-          "label": "モデル非依存試験",
-          "value": "385 passed"
-        },
-        {
           "label": "任意bytes",
           "value": "mockで完全往復"
         },
         {
-          "label": "GPU/実モデル試験",
-          "value": "8 skipped"
+          "label": "実モデルでの検証",
+          "value": "完了判定待ち"
         },
         {
           "label": "payload長の自己復元",

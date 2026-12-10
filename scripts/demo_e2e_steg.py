@@ -157,11 +157,11 @@ def main() -> int:
     recovered_secret = decode_secure_text_payload(recovered_frame, master_key)
     decode_seconds = time.perf_counter() - started
 
-    if recovered_secret != args.secret:
-        print("FAILED: recovered secret differs from the synthetic input", file=sys.stderr)
+    if recovered_secret != encoded.normalized_text:
+        print("FAILED: recovered secret differs from the NFC-normalized input", file=sys.stderr)
         return 1
 
-    print("SUCCESS: Phase-7 secure payload round-trip completed")
+    print("SUCCESS: known-length secure payload round-trip completed")
     print(f"encrypted payload: {len(encoded.frame) * 8} bits")
     print(
         f"channel: temperature={config.temperature}, top_k={config.top_k}, "

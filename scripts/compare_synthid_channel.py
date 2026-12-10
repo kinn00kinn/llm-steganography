@@ -171,7 +171,7 @@ def main() -> int:
     )
     recovered_secret = decode_secure_text_payload(recovered_frame, master_key)
     decode_seconds = time.perf_counter() - started
-    if recovered_secret != args.secret:
+    if recovered_secret != encoded.normalized_text:
         raise RuntimeError("candidate-pool round-trip recovered a different secret")
 
     started = time.perf_counter()

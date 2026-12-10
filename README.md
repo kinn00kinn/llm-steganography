@@ -7,7 +7,8 @@
 共有鍵とローカル LLM を用いて、短い秘密文を自然な日本語の文章へ埋め込み、
 同じ鍵で完全に復元するための研究開発プロジェクトです。
 
-正式な完了地点は **Phase 5B** で、次はPhase 5Cの秘密文圧縮計測です。
+完了した工程は **Phase 0〜4** です。次はPhase 5Aで、固定条件で生成した
+100〜1,000件からエントロピーの下位10%点を求めます。現在の15件は予備計測です。
 並行してPhase 6/7相当のmockチャネルと任意byte搬送を先行試作していますが、
 実LLMでの完全復元とpayload長の自己復元が残っているため未完了扱いです。
 
@@ -78,7 +79,7 @@ squash merge します。詳細は [CONTRIBUTING.md](CONTRIBUTING.md) を参照�
 redaction済みのsynthetic sampleだけを静的配信し、Pages上での秘密文入力、鍵入力、
 Python/LLM推論、API接続は行いません。
 
-Phase 0〜5Bの完了結果と、完了条件未達の先行試作をprogress viewerで分けて公開します。
+進捗サイトにはPhase 0〜4の完了結果、Phase 5の予備計測、Phase 6/7の試作結果を掲載します。
 各数値は`pages/data/phase-results.json`として
 commitし、`scripts/export_phase_results.py --check`で現在のcodec出力と一致することをCIで
 検証します。実LLMでのexact decodeと比較指標が揃うまで、control/stego文例を
@@ -91,12 +92,12 @@ src/lsteg/
   payload/    # 正規化、圧縮、framing、鍵導出、AEAD（Phase 2 実装済み）
   coding/     # integer frequencies と Range Coding（Phase 3 実装済み）
   model/      # tokenizer / pinned LLM backend（Phase 4 実装済み）
-  stego/      # 各層を結合する encoder / decoder
-  metrics/    # capacity、entropy、benchmark
+  steg/       # 埋め込み・復元と文字列搬送
+  reporting/  # 進捗と公開サンプルの生成
+  training/   # 学習データとモデル評価の補助処理
 ```
 
-各ディレクトリは、対応する Phase に入るときに追加します。先行して空の構造を
-量産せず、テストと一緒に実装します。
+容量やエントロピーの計測スクリプトは `scripts/` にあります。
 
 ## Phase 2 API
 

@@ -95,7 +95,7 @@ def _phase(
     }
 
 
-def _build_phases() -> list[JsonValue]:
+def _build_phases() -> list[JsonObject]:
     phase_zero = _phase(
         0,
         "開発基盤",
@@ -238,16 +238,16 @@ def _build_phases() -> list[JsonValue]:
     phase_five_a = _phase(
         "5A",
         "カバー文の容量計測",
-        "completed",
-        "15サンプルの初期計測で、下位10%点の容量は173.3 bitsと判明。",
-        "容量分布を計測し、要求水準を判定できる基準を作る。",
+        "next",
+        "予備計測15件。生エントロピーの500文字換算値の下位10%点は173.3 bits。",
+        "固定条件の100〜1,000件から生エントロピーの500文字換算値の下位10%点を再集計できる。",
     )
     phase_five_a["commit"] = PHASE_FIVE_COMMIT
     phase_five_a["commit_url"] = f"{REPOSITORY_URL}/commit/{PHASE_FIVE_COMMIT}"
     phase_five_a["pull_request_url"] = f"{REPOSITORY_URL}/pull/9"
     phase_five_a["evidence"] = [
         {"label": "計測サンプル", "value": "15"},
-        {"label": "下位10%点の容量", "value": "173.3 bits"},
+        {"label": "予備計測の下位10%点 / 500文字換算", "value": "173.3 bits"},
         {"label": "計測した値", "value": "LLMの生のエントロピー"},
         {"label": "注意", "value": "実際の埋め込み容量ではない"},
     ]
@@ -259,12 +259,12 @@ def _build_phases() -> list[JsonValue]:
     phase_five_b = _phase(
         "5B",
         "プロンプト・生成設定の探索",
-        "completed",
+        "research",
         (
             "生のLLMエントロピーでは、ニュース形式の下位10%点が"
             "435.3 bitsへ改善。実際の埋め込み容量は再計測が必要。"
         ),
-        "比較した設定の中から、次の実チャネル計測に使う候補を選ぶ。",
+        "同じ条件で候補を比較し、500文字以内で完全復元できたbit数の分布と失敗件数を記録する。",
     )
     phase_five_b["commit"] = PHASE_FIVE_COMMIT
     phase_five_b["commit_url"] = f"{REPOSITORY_URL}/commit/{PHASE_FIVE_COMMIT}"
@@ -278,9 +278,6 @@ def _build_phases() -> list[JsonValue]:
     phase_five_b["artifacts"] = [
         _artifact("容量計測スクリプト", "scripts/probe_entropy.py", PHASE_FIVE_COMMIT),
         _artifact("比較デモ", "scripts/demo_e2e_steg.py", PHASE_FIVE_COMMIT),
-        _artifact(
-            "計測ベースライン", "config/models/qwen3-1.7b-debug-baseline.json", PHASE_FIVE_COMMIT
-        ),
     ]
 
     phase_six = _phase(
@@ -323,9 +320,8 @@ def _build_phases() -> list[JsonValue]:
     phase_seven["commit"] = PHASE_RESEARCH_COMMIT
     phase_seven["commit_url"] = f"{REPOSITORY_URL}/commit/{PHASE_RESEARCH_COMMIT}"
     phase_seven["evidence"] = [
-        {"label": "モデル非依存試験", "value": "385 passed"},
         {"label": "任意bytes", "value": "mockで完全往復"},
-        {"label": "GPU/実モデル試験", "value": "8 skipped"},
+        {"label": "実モデルでの検証", "value": "完了判定待ち"},
         {"label": "payload長の自己復元", "value": "未実装"},
     ]
     phase_seven["artifacts"] = [
@@ -343,9 +339,9 @@ def _build_phases() -> list[JsonValue]:
         _phase(
             "5C",
             "秘密文のLLM圧縮",
-            "next",
+            "planned",
             "100文字の秘密文を、復元可能なままどこまで小さくできるか計測する。",
-            "代表的な100文字の合成秘密文100件の符号長分布を確定する。",
+            "100文字の合成秘密文100件を完全復元し、実際の符号長のp90を集計する。",
         ),
         _phase(
             "5D",
@@ -439,7 +435,9 @@ def _build_sample(sample_id: str, label: str, description: str, secret_text: str
 
 def build_document() -> JsonObject:
     """Build a deterministic public document from allowlisted synthetic samples."""
-    samples: list[JsonValue] = [
+    phases = _build_phases()
+    completed = [phase for phase in phases if phase["status"] == "completed"]
+    samples = [
         _build_sample(sample_id, label, description, secret)
         for sample_id, label, description, secret in PUBLIC_SAMPLES
     ]
@@ -449,8 +447,8 @@ def build_document() -> JsonObject:
             "name": "llm-steganography",
             "repository": REPOSITORY,
             "repository_url": REPOSITORY_URL,
-            "last_completed_phase": "5B",
-            "next_phase": "5C",
+            "last_completed_phase": completed[-1]["id"] if completed else None,
+            "next_phase": next((p["id"] for p in phases if p["status"] == "next"), None),
         },
         "publication": {
             "mode": "static_pre_generated_samples",
@@ -459,16 +457,17 @@ def build_document() -> JsonObject:
             "contains_real_secrets": False,
         },
         "summary": {
-            "completed_phases": 7,
+            "completed_phases": len(completed),
             "phase_one_tests": 48,
             "seeded_round_trips": 1_000,
             "secure_round_trips": 500,
             "range_round_trips": 2_000,
             "model_integration_tests": 30,
             "public_samples": len(samples),
+            "exact_public_samples": sum(sample["exact_match"] is True for sample in samples),
         },
-        "phases": _build_phases(),
-        "samples": samples,
+        "phases": list(phases),
+        "samples": list(samples),
         "comparison": {
             "status": "not_validated",
             "title": "文章への埋め込み品質はまだ公開結果にできません",
