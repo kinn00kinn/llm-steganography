@@ -2,13 +2,12 @@
 
 各 Phase は独立したテスト可能な増分とする。exit criteria を満たすまで次へ進まない。
 
-現在地: **Phase 5B完了、Phase 5Cが次の正式工程**。Phase 6/7相当の
+**Phase 0〜4完了。次はPhase 5Aの本計測。** Phase 5Aの15件とPhase 5Bの設定探索は予備結果として残す。Phase 6/7相当の
 mockチャネルと任意byte搬送は先行試作済みだが、実LLM/GPUのexit criteriaは
 未達のため完了扱いにしない。
 
-GitHub Pagesにはprogress viewerを先行配置し、完了済みフェーズのsource/test/sampleだけを
-表示する。これはPhase 11/12の完了扱いにはせず、comparison schemaと最終viewerのexit
-criteriaは維持する。
+進捗サイトには完了条件、検証結果、予備計測・試作の範囲を表示する。
+公開サンプルの完全一致数は、生成時に認証付き復号した固定文を母数とする。
 
 | Phase | 成果 | 主な exit criteria | LLM/GPU |
 |---:|---|---|:---:|
@@ -17,8 +16,8 @@ criteriaは維持する。
 | 2 | 共有鍵/AEAD/framing | 正常復号、wrong key/改ざん拒否、nonce test | 不要 |
 | 3 | integer Range Coder | 多様な長さを数千ケース完全復元 | 不要 |
 | 4 | model backend | 固定 model から tokenize/logits を再現 | 必要 |
-| 5A | Cover entropy probe | Cover text 100〜1000件の p10 capacity 確定 | 必要 |
-| 5B | Prompt/T/model sweep | bits/char が最大化される設定の探索 | 必要 |
+| 5A | Cover entropy probe | 100〜1,000件の文ごとの生エントロピーから500文字換算値のp10を再集計できる | 必要 |
+| 5B | Prompt/T/model sweep | 同じ評価条件で候補を比較し、実チャネルの容量を測定する | 必要 |
 | 5C | Secret LM compression | 100秘密文字の実測符号長の確定 (数百bit以下か) | 必要 |
 | 5D | End-to-end budget | 実測値に基づき 500文字のGO/NO-GO 判定 | 不要 |
 | 6 | 1-bit/token spike | process をまたぐ短い payload の完全復元 | 必要 |
@@ -135,24 +134,36 @@ artifact/runtime/numeric boundaryは`docs/adr/004-pinned-model-backend-v1.md`に
 
 ## Phase 5 — 日本語entropyとSecret LM Compression
 
-現在の単純なUTF-8+汎用圧縮では100文字（約2000〜3000 bits）を500文字のカバーテキスト（実測約600 bits）に隠すことは不可能であることが判明した。目標（500文字）を緩和する前に、Secret側にもLLMを用いたlossless圧縮（Arithmetic Coding）を導入し、大幅なオーバーヘッド削減が可能か検証するため、Phase 5を以下の4つに分割する。
+500文字で搬送できる量と、100文字の秘密文を復元するために送る量を、同じbit単位で比較する。
+現行v1では、本文が空でも内部ヘッダー10 bytesと暗号化の固定費50 bytesで480 bitsを使う。
+以下の順で計測し、各工程の件数・条件・集計元を保存してから次へ進む。
 
 ### Phase 5A: Cover entropy benchmark
-100〜1000件の生成サンプルを用いて、カバーテキストの実測capacityを確定する。
-単なる平均ではなく、各サンプルの $\frac{\sum H_t}{\text{Unicode chars}}$ を直接計算し、p10などの分布を出す。また、`enable_thinking=False` と全語彙(`top_k=0`, `top_p=1.0`) を明示的に設定する。
+固定したmodel・tokenizer・prompt・seed・生成設定で100〜1,000件を計測する。
+thinking無効、全語彙（top_k=0、top_p=1.0）を基準に、文ごとの文字数、トークン数、エントロピー合計を記録する。
+有効件数、除外件数と理由、500 × エントロピー合計 / 文字数のp10を報告し、対象行と集計法から再計算できたら完了。
+15件の予備値173.3 bitsは、この500文字換算の推定値である。
 
 ### Phase 5B: Prompt / T / model sweep
-temperatureやプロンプト（日記、雑談、旅行記など）を変更し、自然さを損なわずに `bits/char` が最大化される設定を探索する。初期のp10=435.3 bitsはraw LM entropyに基づくため、Phase 7で実際のtop-k・temperature・integer quantizationを通したchannel capacityを再測定する。
+ニュース形式の予備値435.3 bitsも生エントロピーの500文字換算値である。
+日記・雑談・ニュースなどの候補を同じ評価件数・seed群・文字数予算で比較する。
+採用候補には整数頻度・候補制限・文字列搬送フィルタを適用し、500文字以内で
+既知長の合成bytesを用い、各条件で500文字以内に完全復元できた最大bit数を記録する。
+一件も運べなかった条件は0 bitsとしてp10に含め、予算超過・復元失敗の件数も報告する。
 
 ### Phase 5C: Secret LM compression
-100文字の代表的な秘密文100件について、LLMでlossless圧縮した場合（$- \sum \log_2 P(\text{token})$）の実測bit数を測定し、UTF-8やzlib/brotli等と比較する。数百bit程度に落ちるかを確認する。
+NFC後100文字の合成秘密文100件を固定し、現行RAW/zlibと候補の可逆圧縮方式を比較する。
+負の対数確率は理想符号長の推定として記録する。採否には終端・長さ情報を含む実際の符号列を使い、
+各文の完全復元を確認したうえでbit数のp90を求める。
 
 ### Phase 5D: End-to-end budget
-$p90(\text{secret payload} + \text{crypto overhead}) < p10(\text{500-char cover capacity})$ を満たせるか判定し、500文字目標でのGO/NO-GOを最終決定する。無理な場合はカバー文字数や秘密文字数の制約変更を行う。また、AES-SIVの導入など、crypto overheadの削減も検討する。
+5Cで得た各符号列に、採用するフレーム・認証付き暗号・復号に必要な長さ情報の固定費と可変費を一度ずつ加える。
+総搬送bit数のp90が5Bの500文字で復元可能なbit数のp10を下回れば、500文字目標の統合試験に進む。
+測定が欠けていれば判定を保留する。予算超過時は不足bit数を報告し、長さ目標を変える前に方式と費用を再検討する。
 
 ## Phase 6–8 — end-to-end steganography (Dual-LLM Coding)
 
-Phase 5での実測に基づき、本プロジェクトのステガノグラフィーは**「Secret-sideの圧縮」と「Cover-sideの埋め込み」の両方にLLMのRange Codingを用いる二段階構造（Dual-LLM Coding）**を採用する。秘密文の往復と生成は以下のパイプラインとなる。
+秘密文側にもLLMを用いる二段階方式は候補である。以下は5C・5Dで採否を決める試験案を示す。
 
 ```text
              ┌──────────────────────┐
@@ -170,7 +181,7 @@ Phase 5での実測に基づき、本プロジェクトのステガノグラフ�
    Arithmetic / Range Coding
           │
           ▼
-      数百bit (lossless圧縮)
+      可逆符号列（長さを実測）
           │
           ▼
         AEAD
@@ -194,7 +205,7 @@ Phase 5での実測に基づき、本プロジェクトのステガノグラフ�
 ```
 
 この構造により、秘密文は言語モデル予測を用いて可逆圧縮され、暗号化を経てカバーテキストの分布に埋め込まれる。
-Phase 6ではmock backend上でcanonical Range streamのhide/extractとtokenizer transportを検証した。Phase 7では`K_stego`によるcontext-bound candidate permutationとarbitrary-byte channelを実LLMへ接続し、短いencrypted payloadの完全往復を確認する。Phase 8でSecret-side LM compressionを含むDual-LLMパイプラインを結合し、100文字秘密文の500文字カバーへの完全往復試験を行う。
+Phase 6では短いpayloadを文字列で別プロセスに渡し、同じ鍵と固定設定で復元する。Phase 7では受信側が本文から暗号化フレーム長も回収し、認証付き復号まで検証する。Phase 8では5Dで選んだ方式で100文字の秘密文を試し、完全復元を維持しながらカバー上限を1,000文字から500文字へ縮める。
 
 ### Phase 6/7 channel implementation status
 

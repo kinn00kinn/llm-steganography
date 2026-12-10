@@ -165,7 +165,7 @@ redaction しない。CI はすべての public sample に対して次を検証�
 
 1. 現在地: 完了phase数、最後の完了phase、次に検証するphase
 2. 現在の成果: 検証済みpayload round-tripと生成済みsample
-3. 限界と計画: LLM埋め込みが未実装であること、各phaseの完了条件とevidence
+3. 限界と計画: 埋め込み試作の検証範囲、各phaseの完了条件とevidence
 
 未完了phase、frame hex、source artifactはprogressive disclosureで表示する。
 完了、次に検証、先行試作、予定を明確に分け、実LLMのexit criteria未達を

@@ -234,7 +234,7 @@ def main() -> int:
     recovered_frame = xor_whiten(recovered_transport, stego_key)
     recovered_secret = decode_compact_secure_text_payload(recovered_frame, master_key)
     decode_seconds = time.perf_counter() - started
-    if recovered_secret != args.secret:
+    if recovered_secret != compact.normalized_text:
         raise RuntimeError("quality-first Range channel recovered a different secret")
 
     started = time.perf_counter()

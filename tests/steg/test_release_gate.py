@@ -9,14 +9,19 @@ used together.
 from __future__ import annotations
 
 import random
+import runpy
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
 
 from lsteg.model.errors import ModelInputError
 from lsteg.model.interface import IncrementalLogitsSession, Logits, RuntimeFingerprint
 from lsteg.model.manifest import ModelManifest
+from lsteg.model.transformers_backend import TransformersBackend
+from lsteg.payload import create_master_key_file
 from lsteg.steg import (
     SemanticAnchorPlan,
     SteganographyConfig,
@@ -97,6 +102,22 @@ class _CombinedBackend:
     ) -> str:
         assert enable_thinking is False
         return f"SYS:{system_prompt or ''}\nUSER:{user_prompt}\nASSISTANT:{assistant_prefix}"
+
+
+def test_demo_accepts_nfc_equivalent_round_trip(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key_path = create_master_key_file(tmp_path / "demo.key")
+    demo = Path(__file__).resolve().parents[2] / "scripts" / "demo_e2e_steg.py"
+    monkeypatch.setattr(TransformersBackend, "load", lambda *a, **kw: _CombinedBackend())
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [str(demo), "--key-file", str(key_path), "--secret", "e\u0301", "--tail-tokens", "0"],
+    )
+    with pytest.raises(SystemExit) as result:
+        runpy.run_path(str(demo), run_name="__main__")
+    assert result.value.code == 0
 
 
 def _sparse_plan() -> SemanticAnchorPlan:
