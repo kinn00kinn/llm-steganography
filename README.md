@@ -9,8 +9,18 @@
 
 完了した工程は **Phase 0〜4** です。次はPhase 5Aで、固定条件で生成した
 100〜1,000件からエントロピーの下位10%点を求めます。現在の15件は予備計測です。
-並行してPhase 6/7相当のmockチャネルと任意byte搬送を先行試作していますが、
-実LLMでの完全復元とpayload長の自己復元が残っているため未完了扱いです。
+Phase 6/7 の先行試作では、Qwen3 8B のローカル環境で暗号文の長さと原文を復元しました。
+単一環境での予備試験のため、完了判定は保留しています。
+
+## Qwen3 8B で試す
+
+[ローカル実験の手順と構成](docs/qwen3-pilot.md) に沿って、既存の GGUF から複数案を生成し、
+認証と完全一致を確認した文章だけを保存できます。復号は別プロセスでも実行できます。
+
+- `src/lsteg/model/qwen3_local.py` が推論と日本語の分割トークンを扱います。
+- `src/lsteg/steg/compact_cover.py` が保存形式の差を吸収し、1回の走査で復号します。
+- `src/lsteg/reporting/cover_review.py` が文末、括弧、反復と文字数を点検します。
+- `scripts/qwen3_cover.py` がローカルでの生成と復号を実行します。
 
 ## 目標
 
@@ -82,7 +92,7 @@ Python/LLM推論、API接続は行いません。
 進捗サイトにはPhase 0〜4の完了結果、Phase 5の予備計測、Phase 6/7の試作結果を掲載します。
 各数値は`pages/data/phase-results.json`として
 commitし、`scripts/export_phase_results.py --check`で現在のcodec出力と一致することをCIで
-検証します。実LLMでのexact decodeと比較指標が揃うまで、control/stego文例を
+検証します。通常文との比較条件と公開用の検証記録が揃うまで、control/stego文例を
 「検証済み」として掲載しません。
 
 ## パッケージ構成

@@ -14,6 +14,7 @@ import hmac
 import math
 import random
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass
 from struct import Struct
 from typing import Protocol
@@ -291,12 +292,16 @@ def extract_bytes_ollama(
     *,
     stego_key: bytes,
     config: OllamaDirectConfig | None = None,
+    total_size_from_prefix: Callable[[bytes], int] | None = None,
 ) -> bytes:
+    """Read a fixed size or use its first bytes to determine a bounded total once."""
     if payload_size < 0:
         raise ValueError("payload_size must not be negative")
     if not cover_text.startswith(fixed_cover_prefix):
         raise OllamaDirectCoverError("cover does not start with the fixed visible prefix")
     if payload_size == 0:
+        if total_size_from_prefix is not None:
+            raise ValueError("a size prefix must not be empty")
         return b""
     _validate_key(stego_key)
     cfg = config or OllamaDirectConfig()
@@ -334,6 +339,13 @@ def extract_bytes_ollama(
         continuation.extend(chosen)
         remaining = remaining[len(chosen) :]
         position += 1
+        if encoder.settled_bit_length >= required_bits and total_size_from_prefix is not None:
+            total = total_size_from_prefix(encoder.settled_bits().data[:payload_size])
+            if total < payload_size:
+                raise OllamaDirectCoverError("declared size is smaller than the prefix")
+            payload_size = total
+            required_bits = total * 8
+            total_size_from_prefix = None
         if encoder.settled_bit_length >= required_bits:
             return encoder.settled_bits().data[:payload_size]
 

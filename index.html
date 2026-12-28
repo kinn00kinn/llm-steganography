@@ -12,8 +12,8 @@
       content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     >
     <title>llm-steganography — 開発状況</title>
-    <link rel="stylesheet" href="./pages/site.css?v=85c2524ad18b">
-    <script src="./pages/site.js?v=7f2fd30a1ed0" defer></script>
+    <link rel="stylesheet" href="./pages/site.css?v=a6c7b5e9634d">
+    <script src="./pages/site.js?v=f3de01ac81c8" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">本文へ移動</a>
@@ -25,7 +25,7 @@
           <span>llm-steganography</span>
         </a>
         <div class="header-links">
-          <a href="#results">成果</a>
+          <a href="#pilot">実験結果</a>
           <a href="#phases">進捗</a>
           <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">
             GitHub <span aria-hidden="true">↗</span>
@@ -44,7 +44,7 @@
             ここでは、実装済みの結果だけを公開します。
           </p>
           <div class="intro-actions">
-            <a class="primary-action" href="#results">現在の成果を見る</a>
+            <a class="primary-action" href="#pilot">実験結果を見る</a>
             <a href="#phases">全フェーズを見る</a>
           </div>
         </div>
@@ -74,30 +74,47 @@
         </aside>
       </section>
 
-      <section class="facts" aria-label="検証サマリー">
-        <article class="fact">
-          <strong data-summary="secure_round_trips">—</strong>
-          <span>Phase 2 暗号化・復号の試験ケース数</span>
-        </article>
-        <article class="fact">
-          <strong data-summary="exact_public_samples">—</strong>
-          <span>公開サンプルのうち復号結果がNFC正規化後の入力と完全一致した件数</span>
-        </article>
-        <article class="fact">
-          <strong data-summary="public_samples">—</strong>
-          <span>公開サンプル</span>
-        </article>
+      <section class="section" id="pilot" aria-labelledby="pilot-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">LOCAL PILOT / QWEN3 8B</p>
+            <h2 id="pilot-title">490字の文章から8文字を復元</h2>
+          </div>
+          <p>RTX 4060 Laptop GPU での予備試験です。同じ8文字を暗号化し、長さ情報を含む448ビットを日本語の文章に埋め込みました。</p>
+        </div>
+        <div class="tile pilot-panel">
+          <ol class="pilot-steps" aria-label="候補を絞った手順">
+            <li><span>01　生成</span><strong>6案</strong><p>5種類の書き出しで生成。最短の437字の案には不自然な表現がありました。</p></li>
+            <li><span>02　読み比べ</span><strong>2案</strong><p>誤字や話の矛盾がある4案を除外。残った2案だけを復号試験に進めました。</p></li>
+            <li><span>03　復号</span><strong>2案とも一致</strong><p>490字と590字の両方で原文を復元。目標の400〜500字に収まる方を選びました。</p></li>
+          </ol>
+          <div class="pilot-checks">
+            <h3>どこまで変えても読めるか</h3>
+            <dl>
+              <div><dt>復元できた</dt><dd>490字の案で、UTF-8 の BOM、改行コード、末尾改行、濁点の表記をまとめて変更。モデルを再起動しても原文と一致しました。</dd></div>
+              <div><dt>復号を拒否</dt><dd>両案で、本文途中の1文字の置換・削除、途中での切断、別の鍵の4条件を試し、いずれも平文を返しませんでした。</dd></div>
+              <div><dt>保証の範囲外</dt><dd>編集した本文の修復、復号に使わない末尾の改変検出、別の端末での再現性。自然さの定量評価や検出率の測定も今後の課題です。</dd></div>
+            </dl>
+          </div>
+          <p class="pilot-note">1件の短文を使った選別後の結果です。6案全体の成功率は測定していません。本文と鍵は非公開です。
+            <a class="text-link" id="pilot-method" href="https://github.com/kinn00kinn/llm-steganography/blob/262592ca1f5acf7421212c53a5cf03889e4e1d17/docs/qwen3-pilot.md">試験条件と再現手順 ↗</a>
+          </p>
+        </div>
       </section>
 
       <section class="section" id="results" aria-labelledby="results-title">
         <div class="section-heading">
           <div>
-            <p class="kicker">RESULTS</p>
-            <h2 id="results-title">いま確認できること</h2>
+            <p class="kicker">RESULTS / PHASE 2</p>
+            <h2 id="results-title">暗号化と復号の試験</h2>
           </div>
-          <p>できていることと、まだできていないことを分けて表示します。</p>
+          <p>この集計には文章の生成や埋め込みは含みません。</p>
         </div>
-
+        <div class="facts" aria-label="暗号化の試験結果">
+          <article class="fact"><strong data-summary="secure_round_trips">—</strong><span>暗号化・復号の試験ケース</span></article>
+          <article class="fact"><strong data-summary="public_samples">—</strong><span>公開用の固定文</span></article>
+          <article class="fact"><strong data-summary="exact_public_samples">—</strong><span>固定文の復号が完全一致</span></article>
+        </div>
         <div class="result-grid">
           <article class="tile result-card">
             <span class="status-pill completed">検証済み</span>
@@ -114,11 +131,10 @@
           </article>
 
           <article class="tile result-card pending-card" id="comparison">
-            <span class="status-pill research">実モデル検証待ち</span>
-            <h3>文章への埋め込みは先行試作まで</h3>
+            <span class="status-pill research">品質比較は未完了</span>
+            <h3>通常の文章との比較は準備中です</h3>
             <p>
-              mockモデルでの埋め込みと復元は通っていますが、実LLMでの完全復元と
-              品質評価は未完了です。条件のそろわない文例を「検証済み」とは掲載しません。
+              復号を確認した案と、同じ条件で生成した通常文との比較が必要です。
             </p>
             <div class="future-comparison" aria-label="公開結果に必要な検証">
               <span>同じ条件で作った通常文と埋め込み文</span>

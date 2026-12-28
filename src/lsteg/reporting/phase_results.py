@@ -31,6 +31,24 @@ PHASE_FOUR_COMMIT = "88189a3a18b55be51193ba19ffc79c54ffd8bcf1"
 PHASE_FIVE_COMMIT = "d2d680668e4840c6c7405790c53e742180ed142d"
 PHASE_RESEARCH_COMMIT = "9faf27e3b22210a32381e73243d713fe79ab6680"
 
+QWEN3_PILOT_COMMIT = "262592ca1f5acf7421212c53a5cf03889e4e1d17"
+
+
+def _pilot_summary() -> JsonObject:
+    """Manually reviewed aggregates only. Never enumerate private experiment files."""
+    return {
+        "model": "Qwen3 8B (Q4_K_M)",
+        "source_commit": QWEN3_PILOT_COMMIT,
+        "method_url": _source_url("docs/qwen3-pilot.md", QWEN3_PILOT_COMMIT),
+        "generated": 6,
+        "screened_out": 4,
+        "exact_cover_lengths": [490, 590],
+        "selected_characters": 490,
+        "transport_bits": 448,
+        "rejected_cases_per_cover": 4,
+    }
+
+
 PUBLIC_SAMPLES: tuple[tuple[str, str, str, str], ...] = (
     (
         "raw-short",
@@ -286,7 +304,7 @@ def _build_phases() -> list[JsonObject]:
         "research",
         (
             "mockモデルではビット列の埋め込み・抽出と文字列化を完全往復。"
-            "実LLMでの同じ検証が残っている。"
+            "Qwen3 8B の単一環境で2案の復元を確認。条件を広げた検証が残る。"
         ),
         "別processと実LLMで、短いpayloadを文字列経由で100%復元する。",
     )
@@ -296,7 +314,7 @@ def _build_phases() -> list[JsonObject]:
         {"label": "mock埋め込み", "value": "完全往復"},
         {"label": "文字列搬送", "value": "mockで検証済み"},
         {"label": "候補の鍵付き並べ替え", "value": "HMAC-SHA256 v1"},
-        {"label": "実LLM/GPU", "value": "未検証 / exit criteria未達"},
+        {"label": "実LLM/GPU", "value": "単一環境の予備試験"},
     ]
     phase_six["artifacts"] = [
         _artifact("埋め込みエンジン", "src/lsteg/steg/engine.py", PHASE_RESEARCH_COMMIT),
@@ -313,7 +331,7 @@ def _build_phases() -> list[JsonObject]:
         "research",
         (
             "任意bytesチャネル、搬送安全フィルタ、コンパクトAEADを先行実装。"
-            "実モデル試験と長さの自己復元は未完了。"
+            "Qwen3 試作では長さを本文から復元。再現性と失敗率を調査中。"
         ),
         "実LLMの決定的整数頻度で、暗号化payloadを長さの別途共有なしに完全復元する。",
     )
@@ -322,7 +340,7 @@ def _build_phases() -> list[JsonObject]:
     phase_seven["evidence"] = [
         {"label": "任意bytes", "value": "mockで完全往復"},
         {"label": "実モデルでの検証", "value": "完了判定待ち"},
-        {"label": "payload長の自己復元", "value": "未実装"},
+        {"label": "payload長の自己復元", "value": "Qwen3 試作で確認"},
     ]
     phase_seven["artifacts"] = [
         _artifact("任意bytesチャネル", "src/lsteg/steg/engine.py", PHASE_RESEARCH_COMMIT),
@@ -468,12 +486,13 @@ def build_document() -> JsonObject:
         },
         "phases": list(phases),
         "samples": list(samples),
+        "qwen3_pilot": _pilot_summary(),
         "comparison": {
             "status": "not_validated",
-            "title": "文章への埋め込み品質はまだ公開結果にできません",
+            "title": "通常の文章との比較は準備中です",
             "reason": (
-                "先行試作はありますが、実LLMでの完全復元、生成条件の固定、"
-                "容量・自然さの比較がそろっていないためです。"
+                "短い文の復元を確認しました。自然さを評価するには、同じ条件で生成した"
+                "通常文との比較が必要です。"
             ),
             "required_evidence": [
                 "同じ公開プロトコルでの秘密文100%復元",

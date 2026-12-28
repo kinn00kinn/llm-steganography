@@ -200,7 +200,7 @@ def test_static_site_prioritizes_current_results_and_progressive_disclosure() ->
     assert "sample.description" in javascript
     assert 'id="phases"' in html
     assert 'class="planned-phases"' in html
-    assert "文章への埋め込みは先行試作まで" in html
+    assert "通常の文章との比較は準備中です" in html
     assert "暗号化前の内部フレーム" in javascript
     assert "先行試作" in javascript
     assert "自然な文章に秘密を隠せる" not in javascript
@@ -215,3 +215,42 @@ def test_static_site_prioritizes_current_results_and_progressive_disclosure() ->
 def test_json_artifact_is_valid_utf8_json() -> None:
     parsed = json.loads(DEFAULT_OUTPUT.read_text(encoding="utf-8"))
     assert parsed == build_document()
+
+
+def test_pilot_counts_are_aggregate_only_and_distinct_from_public_samples() -> None:
+    document = build_document()
+    pilot = cast(JsonObject, document["qwen3_pilot"])
+    assert set(pilot) == {
+        "model",
+        "source_commit",
+        "method_url",
+        "generated",
+        "screened_out",
+        "exact_cover_lengths",
+        "selected_characters",
+        "transport_bits",
+        "rejected_cases_per_cover",
+    }
+    lengths = cast(list[int], pilot["exact_cover_lengths"])
+    assert lengths == [490, 590]
+    assert pilot["generated"] == 6
+    assert pilot["screened_out"] == 4
+    assert len(lengths) + cast(int, pilot["screened_out"]) == pilot["generated"]
+    assert pilot["selected_characters"] == min(lengths)
+    assert pilot["model"] == "Qwen3 8B (Q4_K_M)"
+    assert pilot["transport_bits"] == 448
+    assert pilot["rejected_cases_per_cover"] == 4
+    assert cast(JsonObject, document["comparison"])["status"] == "not_validated"
+    assert cast(JsonObject, document["summary"])["public_samples"] == 5
+    html = (PROJECT_ROOT / "index.html").read_text(encoding="utf8")
+    section = html.split('id="pilot"', 1)[1].split("</section>", 1)[0]
+    assert f"{pilot['selected_characters']}字の文章から8文字を復元" in section
+    assert f"{pilot['transport_bits']}ビット" in section
+    assert f"<strong>{pilot['generated']}案</strong>" in section
+    assert f"{pilot['screened_out']}案を除外" in section
+    assert f"<strong>{len(lengths)}案とも一致</strong>" in section
+    assert all(f"{length}字" in section for length in lengths)
+    assert f"{pilot['rejected_cases_per_cover']}条件" in section
+    assert cast(str, pilot["method_url"]) in section
+    assert f"/blob/{pilot['source_commit']}/docs/qwen3-pilot.md" in section
+    assert "成功率は測定していません" in section
