@@ -396,7 +396,7 @@
       "id": 6,
       "name": "埋め込みチャネルの最小試作",
       "status": "research",
-      "summary": "mockモデルではビット列の埋め込み・抽出と文字列化を完全往復。実LLMでの同じ検証が残っている。",
+      "summary": "mockモデルではビット列の埋め込み・抽出と文字列化を完全往復。Qwen3 8B の単一環境で2案の復元を確認。条件を広げた検証が残る。",
       "exit_criterion": "別processと実LLMで、短いpayloadを文字列経由で100%復元する。",
       "evidence": [
         {
@@ -413,7 +413,7 @@
         },
         {
           "label": "実LLM/GPU",
-          "value": "未検証 / exit criteria未達"
+          "value": "単一環境の予備試験"
         }
       ],
       "artifacts": [
@@ -445,7 +445,7 @@
       "id": 7,
       "name": "LLMと整数Range Codingの接続",
       "status": "research",
-      "summary": "任意bytesチャネル、搬送安全フィルタ、コンパクトAEADを先行実装。実モデル試験と長さの自己復元は未完了。",
+      "summary": "任意bytesチャネル、搬送安全フィルタ、コンパクトAEADを先行実装。Qwen3 試作では長さを本文から復元。再現性と失敗率を調査中。",
       "exit_criterion": "実LLMの決定的整数頻度で、暗号化payloadを長さの別途共有なしに完全復元する。",
       "evidence": [
         {
@@ -458,7 +458,7 @@
         },
         {
           "label": "payload長の自己復元",
-          "value": "未実装"
+          "value": "Qwen3 試作で確認"
         }
       ],
       "artifacts": [
@@ -689,10 +689,24 @@
       "frame_hex": "4c53544701010190001178dafb307f46c387513c6830000c3c094c"
     }
   ],
+  "qwen3_pilot": {
+    "model": "Qwen3 8B (Q4_K_M)",
+    "source_commit": "262592ca1f5acf7421212c53a5cf03889e4e1d17",
+    "method_url": "https://github.com/kinn00kinn/llm-steganography/blob/262592ca1f5acf7421212c53a5cf03889e4e1d17/docs/qwen3-pilot.md",
+    "generated": 6,
+    "screened_out": 4,
+    "exact_cover_lengths": [
+      490,
+      590
+    ],
+    "selected_characters": 490,
+    "transport_bits": 448,
+    "rejected_cases_per_cover": 4
+  },
   "comparison": {
     "status": "not_validated",
-    "title": "文章への埋め込み品質はまだ公開結果にできません",
-    "reason": "先行試作はありますが、実LLMでの完全復元、生成条件の固定、容量・自然さの比較がそろっていないためです。",
+    "title": "通常の文章との比較は準備中です",
+    "reason": "短い文の復元を確認しました。自然さを評価するには、同じ条件で生成した通常文との比較が必要です。",
     "required_evidence": [
       "同じ公開プロトコルでの秘密文100%復元",
       "モデル・プロンプト・実行環境の固定",

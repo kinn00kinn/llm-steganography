@@ -1,4 +1,4 @@
-﻿from lsteg.reporting.cover_review import review_cover
+from lsteg.reporting.cover_review import review_cover
 
 
 def test_review_prioritizes_shape_then_repetition_then_length() -> None:

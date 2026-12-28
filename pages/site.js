@@ -267,7 +267,7 @@ function renderComparison(comparison) {
     requirements.append(createElement("span", "", item)),
   );
   container.replaceChildren(
-    createElement("span", "status-pill research", "実モデル検証待ち"),
+    createElement("span", "status-pill research", "品質比較は未完了"),
     createElement("h3", "", comparison.title),
     createElement("p", "", comparison.reason),
     requirements,

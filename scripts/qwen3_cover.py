@@ -79,7 +79,7 @@ def server(executable: Path, model: Path) -> Iterator[http.client.HTTPConnection
     proc = subprocess.Popen(args, env=env)
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
     try:
-        deadline = time.monotonic() + 90
+        deadline = time.monotonic() + 240
         while time.monotonic() < deadline:
             if proc.poll() is not None:
                 raise RuntimeError("llama-server stopped during startup")

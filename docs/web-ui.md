@@ -156,6 +156,15 @@ redaction しない。CI はすべての public sample に対して次を検証�
 - 長い token 列は段階表示し、mobile では summary を先に表示する
 - build output は生成物とし、source/sample JSON は Pull Request で review する
 
+### Qwen3 8B の予備試験
+
+公開 JSON の `qwen3_pilot` は人が確認した集計だけを持つ。選別前の生成数、文章の確認で
+外した数、実際に復号して一致した文章の長さ、採用した長さを区別する。1件の秘密文を使った
+結果であり、選別前全体の成功率や通常文との品質比較には使わない。
+実験時の本文、鍵、秘密文、ローカルパスは読み込まない。公開サンプル数にも加算しない。
+静的 HTML にも集計を記載し、JSON との整合性をテストする。復号できた表記変更、
+拒否した変更、未検証の条件は別々に記載する。
+
 ### Current information design
 
 現在のprogress viewerは、参考サイト
