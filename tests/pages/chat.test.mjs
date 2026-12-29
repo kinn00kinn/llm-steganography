@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { decode, encode, loadModel, newMaster, parse, samples } from "../../pages/chat.js";
+
+const bytes = readFileSync(new URL("../../pages/data/chat-v1.json", import.meta.url));
+const model = await loadModel(bytes);
+
+test("chat-v1 pins the vocabulary and supports only synthetic examples", async () => {
+  await assert.rejects(loadModel(bytes.subarray(1)));
+  assert.deepEqual(samples, ["南口", "17時半", "青い", "🍋"]);
+  await assert.rejects(encode("未登録", newMaster(), model));
+  assert.equal(model.length, 18);
+});
+
+test("every complete sentence parses uniquely, including shared prefixes", () => {
+  const lengths = new Map([[0, 1n]]);
+  let distribution = lengths;
+  for (const row of model) {
+    assert.equal(row.choices.length, 8);
+    let sentences = [""];
+    for (const slot of row.choices) {
+      assert.equal(slot.length, 4);
+      sentences = sentences.flatMap(prefix => slot.map(word => prefix + word));
+      const next = new Map();
+      for (const [length, count] of distribution) {
+        for (const word of slot) {
+          const size = length + [...word].length;
+          next.set(size, (next.get(size) ?? 0n) + count);
+        }
+      }
+      distribution = next;
+    }
+    sentences.forEach((sentence, code) => {
+      const decoded = parse(sentence, row).reduce((n, id) => n * 4 + id, 0);
+      assert.equal(decoded, code);
+    });
+  }
+  const sum = values => values.reduce((a, b) => a + b, 0n);
+  const total = sum([...distribution.values()]);
+  const within = sum([...distribution].filter(([n]) => n >= 400 && n <= 500).map(([, c]) => c));
+  assert.equal(total, 2n ** 288n);
+  console.log("400–500 code points under uniform choices (%)", Number(within * 100000000n / total) / 1000000);
+});
+
+test("only ordered outgoing text and the correct key recover the sample", async () => {
+  const master = newMaster();
+  for (const sample of samples) {
+    const messages = await encode(sample, master, model);
+    assert.equal(await decode([...messages], master, model), sample);
+    assert.notDeepEqual(await encode(sample, master, model), messages);
+    await assert.rejects(decode(messages, newMaster(), model), { name: "OperationError" });
+    await assert.rejects(decode(messages.slice(1), master, model));
+    await assert.rejects(decode(messages.toReversed(), master, model));
+    const [first] = parse(messages[0], model[0]);
+    const words = model[0].choices[0];
+    messages[0] = words[(first + 1) % 4] + messages[0].slice(words[first].length);
+    await assert.rejects(decode(messages, master, model), { name: "OperationError" });
+  }
+});

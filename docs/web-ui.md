@@ -1,8 +1,13 @@
-# GitHub Pages sample viewer
+# GitHub Pages 会話デモと研究記録
 
 ## 1. 目的と scope
 
-GitHub Pages では、ローカルで一度生成・検証した synthetic sample を静的に公開する。
+GitHub Pages の先頭に [chat-v1](adr/006-chat-v1.md) を常設する。初回表示で架空の固定文を
+暗号化して送信文を生成し、表示した本文から復号して一致を確認する。固定文の選択、再生成、
+先頭語の変更、別鍵、元の条件での復号を提供する。鍵はブラウザのメモリだけで扱う。
+会話候補表の取得・版照合に失敗したら、成功を表示しない。進捗 JSON の読み込みとは独立させる。
+
+以下は研究記録の仕様。ローカルで一度生成・検証した synthetic sample を静的に公開する。
 利用者が sample ごとに次の 4 点を確認できる viewer を作る。
 
 1. 秘密文を埋め込んだ cover text
@@ -10,7 +15,7 @@ GitHub Pages では、ローカルで一度生成・検証した synthetic sampl
 3. 同じ条件で秘密を埋め込まず生成した control text
 4. control と stego の差、および各 token が運んだ情報量
 
-Pages 上では encode/decode を実行しない。秘密文・鍵の入力、外部API接続、ブラウザ内推論、
+研究記録の閲覧では encode/decode を実行しない。秘密文・鍵の自由入力、外部API接続、ブラウザ内 LLM 推論、
 GPU job、upload、自由入力 playground は scope 外とする。同一originにcommitされた静的
 sample JSONのGETだけを行う。
 
