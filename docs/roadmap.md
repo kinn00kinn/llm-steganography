@@ -144,6 +144,12 @@ thinking無効、全語彙（top_k=0、top_p=1.0）を基準に、文ごとの�
 有効件数、除外件数と理由、500 × エントロピー合計 / 文字数のp10を報告し、対象行と集計法から再計算できたら完了。
 15件の予備値173.3 bitsは、この500文字換算の推定値である。
 
+主なユースケースをチャットに移す。次の本計測では合成の会話履歴と返信の順序を固定し、
+自分の送信文だけで一件の文字数とエントロピー合計を求める。相手の発話は文脈に限り、
+予算や搬送量に含めない。通数・各通の長さ・会話中断も記録し、単一文章とは別集計にする。
+5B では本文の欠落、重複、順序変更、別鍵も試す。返信との整合性や不自然な連投の評価は
+完全復元の確認後に行う。公開デモの固定4択の結果を LLM の測定値には含めない。
+
 ### Phase 5B: Prompt / T / model sweep
 ニュース形式の予備値435.3 bitsも生エントロピーの500文字換算値である。
 日記・雑談・ニュースなどの候補を同じ評価件数・seed群・文字数予算で比較する。
@@ -224,7 +230,7 @@ Phase 6では短いpayloadを文字列で別プロセスに渡し、同じ鍵と
 normal generation と stego generation を blind comparison できる benchmark 形式にする。
 同一 process、別 process、再起動後、別端末の順で互換性を拡張する。Docker/local API は
 codec が安定してから追加する。GitHub Pages には、ローカルで生成・検証・redaction 済みの
-synthetic sample と静的 viewer だけを配置し、runtime backend へ接続しない。Web UI の
+synthetic sample、静的 viewer とブラウザ内で完結する会話デモを配置し、runtime backend へ接続しない。Web UI の
 詳細は `docs/web-ui.md` に従う。
 
 ## 推奨する変更単位

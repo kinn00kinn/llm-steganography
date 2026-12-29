@@ -2,10 +2,14 @@
 
 [![CI](https://github.com/kinn00kinn/llm-steganography/actions/workflows/ci.yml/badge.svg)](https://github.com/kinn00kinn/llm-steganography/actions/workflows/ci.yml)
 
-[フェーズ別の成果と公開sampleを見る](http://s.kinn-kinn.com/llm-steganography/)
+[ブラウザで会話デモを試す](https://s.kinn-kinn.com/llm-steganography/#chat) ・ [研究の進捗](https://s.kinn-kinn.com/llm-steganography/#phases)
 
-共有鍵とローカル LLM を用いて、短い秘密文を自然な日本語の文章へ埋め込み、
-同じ鍵で完全に復元するための研究開発プロジェクトです。
+日本語のチャットで、自分が送る複数の短文に一つの秘密文を埋め込み、共有鍵で完全に復元する研究です。
+400〜500字は自分の送信本文の合計で、相手の返信は含みません。
+
+公開デモ [chat-v1](docs/adr/006-chat-v1.md) は、週末の予定を相談する固定の会話モデルを使います。
+架空の秘密文（最大8バイト）を選ぶと、一時鍵で暗号化し、18通の本文から復号します。
+言い回しや鍵を変えた場合も試せます。実際の LINE への接続や自由な応答生成には対応していません。
 
 完了した工程は **Phase 0〜4** です。次はPhase 5Aで、固定条件で生成した
 100〜1,000件からエントロピーの下位10%点を求めます。現在の15件は予備計測です。
@@ -26,7 +30,7 @@ Phase 6/7 の先行試作では、Qwen3 8B のローカル環境で暗号文の�
 
 - NFC 正規化後 100 Unicode code points 以下の秘密文を扱う
 - 共有するのは 256-bit master key のみとする
-- 約 400～500 文字の日本語 cover text を最終目標とする
+- 自分が送信する複数の日本語メッセージで計400〜500字を目指す
 - 正しい鍵とプロトコル条件では秘密文を完全復元する
 - RTX 4060 Laptop 8 GB / RAM 16 GB 程度でローカル実行可能にする
 - 将来の API 化・コンテナ配備を妨げない構造にする
@@ -85,9 +89,10 @@ squash merge します。詳細は [CONTRIBUTING.md](CONTRIBUTING.md) を参照�
 
 ## Web UI の位置づけ
 
-ドキュメントとprogress viewerをGitHub Pagesで公開します。ローカルで生成・検証・
-redaction済みのsynthetic sampleだけを静的配信し、Pages上での秘密文入力、鍵入力、
-Python/LLM推論、API接続は行いません。
+GitHub Pages で研究記録と会話デモを静的配信します。会話デモは HTTPS のブラウザ内で
+毎回計算します。自由入力、鍵の保存、Python/LLM 推論、外部 API 接続は行いません。
+ローカルではリポジトリ直下で `uv run python -m http.server 8000 --bind 127.0.0.1` を起動し、
+`http://127.0.0.1:8000/#chat` を開きます。デモのテストには Node.js 24 を使用します。
 
 進捗サイトにはPhase 0〜4の完了結果、Phase 5の予備計測、Phase 6/7の試作結果を掲載します。
 各数値は`pages/data/phase-results.json`として

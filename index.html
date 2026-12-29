@@ -5,14 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="llm-steganography の現在地、検証済み成果、生成済みサンプルを公開する静的ページ。"
+      content="日本語のチャットに短い言葉を埋め込み、復元する実験。ブラウザで試せる会話デモと、ローカルLLMの研究結果を公開しています。"
     >
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     >
     <title>llm-steganography — 開発状況</title>
-    <link rel="stylesheet" href="./pages/site.css?v=a6c7b5e9634d">
+    <link rel="stylesheet" href="./pages/site.css?v=e83616f94149">
+    <script type="module" src="./pages/chat.js?v=3c9bf8a137a2"></script>
     <script src="./pages/site.js?v=f3de01ac81c8" defer></script>
   </head>
   <body>
@@ -25,6 +26,7 @@
           <span>llm-steganography</span>
         </a>
         <div class="header-links">
+          <a href="#chat">会話デモ</a>
           <a href="#pilot">実験結果</a>
           <a href="#phases">進捗</a>
           <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">
@@ -37,15 +39,15 @@
     <main id="main-content">
       <section class="intro-grid" id="top" aria-labelledby="page-title">
         <div class="tile intro-copy">
-          <p class="kicker">OPEN RESEARCH / STATIC RESULTS</p>
-          <h1 id="page-title">言葉にデータを<br>隠せるか。</h1>
+          <p class="kicker">OPEN RESEARCH / CHAT</p>
+          <h1 id="page-title">会話に言葉を<br>隠せるか。</h1>
           <p class="intro-lead">
-            LLMで生成する日本語へ秘密文を埋め込み、同じ鍵で完全に復元するための実験です。
-            ここでは、実装済みの結果だけを公開します。
+            友人と週末の予定を決める会話。自分が送る短いメッセージに一つの秘密文を分けて埋め込み、
+            同じ鍵で取り出せるか試せます。
           </p>
           <div class="intro-actions">
-            <a class="primary-action" href="#pilot">実験結果を見る</a>
-            <a href="#phases">全フェーズを見る</a>
+            <a class="primary-action" href="#chat">会話で試す</a>
+            <a href="#pilot">LLMの実験結果</a>
           </div>
         </div>
 
@@ -72,6 +74,41 @@
             </div>
           </dl>
         </aside>
+      </section>
+
+      <section class="section" id="chat" aria-labelledby="chat-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">CHAT-V1 / LIVE DEMO</p>
+            <h2 id="chat-title">土曜、どっか行かない？</h2>
+          </div>
+          <p>右側が自分の送信文です。固定の会話候補から言い回しを選び、送信文だけを順に読み取って復号します。相手の返信は復号に使いません。</p>
+        </div>
+        <div class="tile chat-panel">
+          <div class="chat-tools">
+            <fieldset id="chat-controls" disabled>
+              <legend>架空の秘密文で試す</legend>
+              <div class="chat-actions">
+                <select id="chat-sample" aria-label="秘密文の選択"></select>
+                <button type="button" id="chat-generate">新しい鍵で再生成</button>
+              </div>
+              <p id="chat-count"></p>
+              <p id="chat-status" role="status">会話を準備中です。JavaScript と HTTPS が必要です。</p>
+              <div class="chat-actions">
+                <button type="button" id="chat-edit">冒頭を変える</button>
+                <button type="button" id="chat-wrong">別の鍵で復号</button>
+                <button type="button" id="chat-restore">元の文と鍵で復号</button>
+              </div>
+            </fieldset>
+            <details>
+              <summary>仕組みと制約</summary>
+              <p>会話モデルは固定の語句表 chat-v1 です。Qwen3 の推論や LINE への送信は行いません。各操作は元の会話から試します。</p>
+              <p>一時鍵をブラウザ内で生成し、HKDF-SHA-256 で用途を分離。AES-256-GCM で暗号化し、4択の整数 Range Coding で18通に288ビットを埋めます。秘密文は最大8バイトです。自然さや検出されにくさは未評価です。</p>
+              <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/adr/006-chat-v1.md">仕様と検証手順 ↗</a>
+            </details>
+          </div>
+          <div class="chat-thread" id="chat-thread" tabindex="0" role="region" aria-label="週末の予定を相談する会話。左が相手、右が自分"></div>
+        </div>
       </section>
 
       <section class="section" id="pilot" aria-labelledby="pilot-title">

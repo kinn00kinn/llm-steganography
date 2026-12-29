@@ -20,5 +20,6 @@ GitHub の Private vulnerability reporting が repository で有効な場合は�
 
 - 実在する password、token、個人情報を secret text の sample に使わない。
 - key file、`.env`、raw experiment artifact を commit しない。
-- GitHub Pages は入力欄や runtime API 接続を持たず、公開済み synthetic sample だけを扱う。
+- GitHub Pages は自由入力や runtime API 接続を持たず、公開用の架空の固定文だけを扱う。
+  会話デモは生成ごとに一時鍵を作り、端末内で検証する。鍵の保存や送信は行わない。
 - sample publish 前に key、private input、内部 path、不要な metadata の redaction を検証する。

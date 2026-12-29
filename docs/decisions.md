@@ -10,7 +10,7 @@
 | D-001 | default branch は `main`、PR + CI + squash merge | main を常に再現可能な状態に保つ |
 | D-002 | Python 3.12.10 + uv + lockfile | ローカル/CI の環境を揃える |
 | D-003 | payload/coding/model/stego/metrics を分離 | 各層の round-trip と原因切り分けを可能にする |
-| D-004 | Pages は生成済み sample の静的 viewer のみ | 公開環境で key/input/backend を扱わない |
+| D-004 | Pages は静的研究記録と [chat-v1](adr/006-chat-v1.md) の会話デモを配信 | ブラウザ内の一時鍵と架空の固定文だけで往復を再検証できる |
 | D-005 | control 比較は固定 manifest/seed と token-aware diff | 比較条件を再現可能にする |
 | D-006 | UI は sensitive state を永続化しない | public frontend からの漏えいを避ける |
 | D-007 | text payload frame v1 | NFC、100 code points、RAW/zlib、10-byte header |
