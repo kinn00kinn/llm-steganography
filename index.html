@@ -12,8 +12,8 @@
       content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     >
     <title>llm-steganography — 開発状況</title>
-    <link rel="stylesheet" href="./pages/site.css?v=193ef6b279c9">
-    <script type="module" src="./pages/chat.js?v=02ee27b93763"></script>
+    <link rel="stylesheet" href="./pages/site.css?v=3e4e7a653e4b">
+    <script type="module" src="./pages/chat.js?v=a60bea525a17"></script>
     <script src="./pages/site.js?v=f3de01ac81c8" defer></script>
   </head>
   <body>
@@ -42,8 +42,8 @@
           <p class="kicker">OPEN RESEARCH / CHAT</p>
           <h1 id="page-title">会話に言葉を<br>隠せるか。</h1>
           <p class="intro-lead">
-            友人と週末の予定を決める会話。自分が送る短いメッセージに一つの秘密文を分けて埋め込み、
-            同じ鍵で取り出せるか試せます。
+            暗号化と復号をブラウザで実行します。会話デモは固定の言い回しを使い、LLM は動かしません。
+            Qwen3 を使った文章の実験結果も別に掲載しています。
           </p>
           <div class="intro-actions">
             <a class="primary-action" href="#chat">会話で試す</a>
@@ -79,10 +79,10 @@
       <section class="section" id="chat" aria-labelledby="chat-title">
         <div class="section-heading">
           <div>
-            <p class="kicker">CHAT / LIVE DEMO</p>
+            <p class="kicker">固定候補で検証 ／ LLM 推論なし</p>
             <h2 id="chat-title">土曜、どっか行かない？</h2>
           </div>
-          <p>右側の送信文だけから秘密文を復元します。長い文は容量を確かめるため、同じ18往復の場面を繰り返します。最後の会話は必要な通数で止まります。</p>
+          <p>「いいね」「行こう」「賛成」「行こ」の4択で2ビット。1通に8か所あり、右の送信文から16ビットを取り出せます。18通を超えると同じ場面を繰り返します。</p>
         </div>
         <div class="tile chat-panel">
           <div class="chat-tools">
@@ -100,10 +100,28 @@
                 <button type="button" id="chat-wrong">別の鍵で復号</button>
                 <button type="button" id="chat-restore">元の文と鍵で復号</button>
               </div>
+              <details class="chat-receipt">
+                <summary>計算結果を自分で検証する</summary>
+                <p>新しい受信処理に渡すのは、画面の送信文、鍵、方式の版だけです。受信側は語句表を別に読み込みます。原文と送信側のハッシュは復号後の照合にだけ使います。</p>
+                <div class="chat-actions">
+                  <button type="button" id="chat-verify">表示中の文を元の鍵で再検証</button>
+                  <button type="button" id="chat-drop">1通目を除く</button>
+                  <button type="button" id="chat-swap">最初の2通を入れ替える</button>
+                </div>
+                <p>送受信で同じデータを得ると、下の2つの SHA-256 が一致します。再生成すると両方が変わります。拒否時には受信値を表示しません。</p>
+                <dl>
+                  <dt>暗号化後の搬送データ</dt><dd><code id="sender-hash"></code></dd>
+                  <dt>送信文から取り出した搬送データ</dt><dd><code id="receiver-hash"></code></dd>
+                  <dt>受信処理の所要時間（起動・語句表の取得を含む）</dt><dd id="chat-time"></dd>
+                  <dt>処理の版</dt><dd id="chat-version"></dd>
+                  <dt>固定語句表の SHA-256</dt><dd><code id="chat-model"></code></dd>
+                </dl>
+                <a href="./pages/chat-receiver.js">受信処理</a> ／ <a href="./pages/chat-codec.js">暗号と符号化</a> ／ <a href="./pages/data/chat-v1.json">語句表</a>
+              </details>
             </fieldset>
             <details>
               <summary>仕組みと制約</summary>
-              <p>表の文字数と実測が違う例は両方を表示します。106字は100字と6字に分けて暗号化し、両方の認証後に結合します。会話モデルは固定の語句表 chat-v1 です。Qwen3 の推論や LINE への送信は行いません。各操作は元の会話から試します。</p>
+              <p>表の文字数と実測が違う例は両方を表示します。106字は100字と6字に分けて暗号化し、両方の認証後に結合します。会話モデルは固定の語句表 chat-v1 です。Qwen3 の推論や LINE への送信は行いません。「表示中の文」の再検証以外は元の会話から試します。</p>
               <p>一時鍵をブラウザ内で生成し、HKDF-SHA-256 で用途を分離。AES-256-GCM で暗号化し、4択の整数 Range Coding で1通につき16ビットを埋めます。指定6文は可変長の chat-v2、短文の基準例は固定長の chat-v1 です。自然さや検出されにくさは未評価です。</p>
               <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/adr/006-chat-v1.md">仕様と検証手順 ↗</a>
             </details>
@@ -144,7 +162,7 @@
             <p class="kicker">LOCAL PILOT / QWEN3 8B</p>
             <h2 id="pilot-title">490字の文章から8文字を復元</h2>
           </div>
-          <p>RTX 4060 Laptop GPU での予備試験です。同じ8文字を暗号化し、長さ情報を含む448ビットを日本語の文章に埋め込みました。</p>
+          <p>ローカルの RTX 4060 Laptop GPU で随筆などの文章を生成した予備試験です。会話デモとはモデルも暗号形式も異なります。同じ8文字を暗号化し、長さ情報を含む448ビットを日本語の文章に埋め込みました。</p>
         </div>
         <div class="tile pilot-panel">
           <ol class="pilot-steps" aria-label="候補を絞った手順">

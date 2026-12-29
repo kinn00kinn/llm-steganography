@@ -521,6 +521,33 @@ main {
   font-size: 0.88rem;
 }
 
+.chat-receipt {
+  padding-block: 0.65rem;
+  border-block: 1px solid var(--soft-line);
+  margin-bottom: 0.7rem;
+}
+
+.chat-receipt summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.chat-receipt code {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 0.35rem;
+  background: var(--surface-muted);
+}
+
+.chat-receipt dt {
+  font-weight: bold;
+}
+
+.chat-receipt dd {
+  margin: 0 0 0.55rem;
+}
+
 .chat-source {
   margin: 0.5rem 0;
   font-size: 0.95rem;
