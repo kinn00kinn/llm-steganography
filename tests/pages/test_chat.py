@@ -28,10 +28,20 @@ TABLE = FrequencyTable.uniform(4)
 def test_chat_assets_are_pinned() -> None:
     assert sha256(MODEL.read_bytes()).hexdigest() == REVISION
     script = (ROOT / "pages/chat.js").read_bytes()
-    assert REVISION in script.decode()
+    codec = (ROOT / "pages/chat-codec.js").read_bytes()
+    worker = (ROOT / "pages/chat-receiver.js").read_bytes()
+    assert REVISION in codec.decode()
+    codec_url = f"./chat-codec.js?v={sha256(codec).hexdigest()[:12]}"
+    assert codec_url in script.decode() and codec_url in worker.decode()
+    assert f"./chat-receiver.js?v={sha256(worker).hexdigest()[:12]}" in script.decode()
+    for source in (codec.decode(), worker.decode()):
+        assert "lengthSamples" not in source and "ゴイゴイスー" not in source
+        assert "document." not in source
     html = (ROOT / "index.html").read_text(encoding="utf8")
     assert f"./pages/chat.js?v={sha256(script).hexdigest()[:12]}" in html
     assert 'id="chat-status"' in html
+    assert "LLM 推論なし" in html
+    assert 'id="chat-verify"' in html
     assert html.split('id="situations"', 1)[1].split("</details>", 1)[0].count("<li>") == 20
 
 

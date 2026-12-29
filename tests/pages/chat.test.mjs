@@ -1,12 +1,31 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { receive, send } from "../../pages/chat-codec.js";
 import {
   decode, decodeExample, encode, encodeExample, lengthSamples, loadModel, newMaster, parse, samples,
 } from "../../pages/chat.js";
 
 const bytes = readFileSync(new URL("../../pages/data/chat-v1.json", import.meta.url));
 const model = await loadModel(bytes);
+
+test("receipt uses only the transmitted sentences, a new model instance and the key", async () => {
+  const secret = "試験" + crypto.randomUUID();
+  const key = newMaster();
+  await assert.rejects(encodeExample(secret, key, model));
+  const sent = await send(secret, key, model, "chat-v2");
+  const receiver = await loadModel(bytes);
+  const messages = structuredClone(sent.messages);
+  const got = await receive(messages, key.slice(), receiver, "chat-v2");
+  assert.equal(got.text, secret);
+  assert.equal(got.hash, sent.hash);
+  assert.match(got.hash, /^[0-9a-f]{64}$/);
+  assert.notEqual((await send(secret, newMaster(), model, "chat-v2")).hash, sent.hash);
+  await assert.rejects(receive(messages, key, receiver, "chat-v1"));
+  await assert.rejects(receive(messages, key, receiver, "unknown"));
+  [messages[0], messages[1]] = [messages[1], messages[0]];
+  await assert.rejects(receive(messages, key, receiver, "chat-v2"));
+});
 
 test("chat-v1 pins the vocabulary and supports only synthetic examples", async () => {
   await assert.rejects(loadModel(bytes.subarray(1)));
