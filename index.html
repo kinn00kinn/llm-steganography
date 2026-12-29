@@ -27,7 +27,7 @@
         </a>
         <div class="header-links">
           <a href="#chat">会話デモ</a>
-          <a href="#pilot">実験結果</a>
+          <a href="#qwen3-chat">実験結果</a>
           <a href="#phases">進捗</a>
           <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">
             GitHub <span aria-hidden="true">↗</span>
@@ -43,11 +43,11 @@
           <h1 id="page-title">会話に言葉を<br>隠せるか。</h1>
           <p class="intro-lead">
             暗号化と復号をブラウザで実行します。会話デモは固定の言い回しを使い、LLM は動かしません。
-            Qwen3 を使った文章の実験結果も別に掲載しています。
+            Qwen3 が生成したチャットの全文と復元結果も別に掲載しています。
           </p>
           <div class="intro-actions">
             <a class="primary-action" href="#chat">会話で試す</a>
-            <a href="#pilot">LLMの実験結果</a>
+            <a href="#qwen3-chat">LLMの実験結果</a>
           </div>
         </div>
 
@@ -153,6 +153,179 @@
               <li><strong>ゲームの協力プレイ</strong><p>相手「今夜ちょっと続きやらない？」<br>自分「やろう。昨日のボス、もう一回だけ挑戦したい」</p><small>続きの話題　開始時間、役割、切り上げ時</small></li>
               <li><strong>ベランダ菜園</strong><p>相手「この前のバジル、芽出た？」<br>自分「出たよ！ 朝見たら小さい葉っぱが二つ並んでた」</p><small>続きの話題　鉢の置き場所、成長、収穫後の料理</small></li>
           </ol>
+        </details>
+      </section>
+
+      <section class="section" id="qwen3-chat" aria-labelledby="qwen3-chat-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">QWEN3 8B ／ ローカル実測記録</p>
+            <h2 id="qwen3-chat-title">鎌倉に遊びに行かない？</h2>
+          </div>
+          <p>友達の質問は固定し、返信の候補を Qwen3 で毎回計算しました。受信側ではモデルを再起動し、同じ質問列と共有鍵を使って送信文から秘密文を復元しました。</p>
+        </div>
+        <div class="tile pilot-panel">
+          <div class="pilot-checks">
+            <h3>6文字を24通・433字から復元</h3>
+            <dl>
+              <div><dt>数え方</dt><dd>右側の返信だけを集計しています。6文字の「ゴイゴイスー」は圧縮・暗号化と長さ情報を含めて376ビット、9文字の「スーを差し上げます」は472ビットです。</dd></div>
+              <div><dt>復号を拒否</dt><dd>各記録で、別の鍵、最後の1通の欠落、最初の2通の入れ替えを試し、どの場合も原文を返しませんでした。</dd></div>
+              <div><dt>会話の課題</dt><dd>試行1の後半には「でんじゃねえ」が続きます。試行2には質問に具体的に答えない返信もあります。生成した文をそのまま掲載し、内容の正しさや自然さは保証していません。</dd></div>
+            </dl>
+          </div>
+          <p class="pilot-note">こちらは実験時の記録です。上の固定候補デモとは暗号形式も異なり、ブラウザでの再復号はできません。鍵は保存せず、新しい鍵で再試験できます。
+            <a class="text-link" href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/qwen3-chat.md">手元で再試験する手順と予備試験の結果 ↗</a>
+          </p>
+        </div>
+        <details class="tile chat-ideas">
+          <summary>試行 1　6文字 → 送信20通・399字　全文を読む</summary>
+          <p>復元した文「ゴイゴイスー」　原文と完全一致。生成 39.23秒、復号と拒否試験 54.52秒。起動時間を含みます。</p>
+          <div class="chat-thread" tabindex="0" role="region" aria-label="試行1。左は固定の質問、右はQwen3で生成した返信">
+              <p class="incoming">土曜日、鎌倉に遊びに行かない？</p>
+              <p class="outgoing">行くねー！</p>
+              <p class="incoming">朝は何時ごろにする？</p>
+              <p class="outgoing">朝は9時半くらいにでも出かけん？</p>
+              <p class="incoming">鎌倉駅ならどこで落ち合おうか？</p>
+              <p class="outgoing">駅前はちょっと混むかもな、少し奥の交差点で？</p>
+              <p class="incoming">着いたら最初にどこ行きたい？</p>
+              <p class="outgoing">まずは仏がたくさんある寺巡りしたいな！</p>
+              <p class="incoming">そこってどんなところ？</p>
+              <p class="outgoing">お寺の雰囲気や歴史がすごくあって、写真も撮りやすそうなんだ！</p>
+              <p class="incoming">歩くなら何か持ってくものある？</p>
+              <p class="outgoing">水筒と軽めのジャケットくらいで十分かな！</p>
+              <p class="incoming">途中で食べ歩きもしたいな、何食べたい？</p>
+              <p class="outgoing">鎌倉のうどんや汁粉がおすすめだよ！</p>
+              <p class="incoming">お昼は何系がいい？</p>
+              <p class="outgoing">そうね、うどんとか汁粉系が合うかもね！</p>
+              <p class="incoming">お店は予約しとく？</p>
+              <p class="outgoing">予約なしでも大丈夫なお店が多いと思うよ！</p>
+              <p class="incoming">午後は海の方にも行けるかな？</p>
+              <p class="outgoing">海も見たいから、時間があれば行こうね！</p>
+              <p class="incoming">海までは何で行こう？</p>
+              <p class="outgoing">自転車でいけるし、歩くのもいいかもよ！</p>
+              <p class="incoming">海辺で何したい？</p>
+              <p class="outgoing">お昼寝したり、ビーチバレーしようね！</p>
+              <p class="incoming">そういえば写真撮るの好きだったよね、何撮る？</p>
+              <p class="outgoing">景色とか、お笑い写真とか、思いっきり撮ろうね！</p>
+              <p class="incoming">カメラ持ってくの？</p>
+              <p class="outgoing">持っていくよ、写真たくさん撮れるように！</p>
+              <p class="incoming">休憩するならどんなカフェがいい？</p>
+              <p class="outgoing">海が見えるカフェでんじゃねえ？</p>
+              <p class="incoming">甘いものだったら何が好き？</p>
+              <p class="outgoing">ホットカモミールアイスとか、甘いとこあるでんじゃねえ？</p>
+              <p class="incoming">夕方はどの辺にいたい？</p>
+              <p class="outgoing">藤が谷辺りでんじゃねえ？</p>
+              <p class="incoming">帰りにお土産も見たいね、何買う？</p>
+              <p class="outgoing">ちょっとした和菓子とか、おしゃれな雑貨でも買いたいなー。</p>
+              <p class="incoming">家族の分も買ってく？</p>
+              <p class="outgoing">お母さんにもご褒美用のチョコレートとか買いたいな。</p>
+              <p class="incoming">晩ごはんは向こうで食べる？</p>
+              <p class="outgoing">向こうの駅前でちょっとしたうどんとか食べたいなー。</p>
+          </div>
+        </details>
+        <details class="tile chat-ideas">
+          <summary>試行 2　6文字 → 送信24通・433字　全文を読む</summary>
+          <p>復元した文「ゴイゴイスー」　原文と完全一致。生成 31.13秒、復号と拒否試験 51.96秒。起動時間を含みます。</p>
+          <div class="chat-thread" tabindex="0" role="region" aria-label="試行2。左は固定の質問、右はQwen3で生成した返信">
+              <p class="incoming">土曜日、鎌倉に遊びに行かない？</p>
+              <p class="outgoing">行くよ！</p>
+              <p class="incoming">朝は何時ごろにする？</p>
+              <p class="outgoing">七時半ぐらいで出かけたいな。</p>
+              <p class="incoming">鎌倉駅ならどこで落ち合おうか？</p>
+              <p class="outgoing">駅前通りのカフェで待ち合わせどう？</p>
+              <p class="incoming">着いたら最初にどこ行きたい？</p>
+              <p class="outgoing">まずは江の電に乗って鎌倉高校のあたりがいいな。</p>
+              <p class="incoming">そこってどんなところ？</p>
+              <p class="outgoing">昔は学んだ場所だし、それから仁寺川沿いを歩けるからね。</p>
+              <p class="incoming">歩くなら何か持ってくものある？</p>
+              <p class="outgoing">水分補給用のボトルと、ちょっとした軽食は持っていったほうがいいな。</p>
+              <p class="incoming">途中で食べ歩きもしたいな、何食べたい？</p>
+              <p class="outgoing">鎌倉そばや海鮮系の小鉢がおすすめだよ。</p>
+              <p class="incoming">お昼は何系がいい？</p>
+              <p class="outgoing">昼はうどん系が食べたいな。</p>
+              <p class="incoming">お店は予約しとく？</p>
+              <p class="outgoing">予約はなくても大丈夫だよ。</p>
+              <p class="incoming">午後は海の方にも行けるかな？</p>
+              <p class="outgoing">海の方には行けるけど、疲れなさそう？</p>
+              <p class="incoming">海までは何で行こう？</p>
+              <p class="outgoing">バスで行けばいいかな。</p>
+              <p class="incoming">海辺で何したい？</p>
+              <p class="outgoing">ビーチでバーベキューとかして遊ぼうかな。</p>
+              <p class="incoming">そういえば写真撮るの好きだったよね、何撮る？</p>
+              <p class="outgoing">サーファーのポーズとか、夕日がきれいな場所を。</p>
+              <p class="incoming">カメラ持ってくの？</p>
+              <p class="outgoing">持っていくよ。</p>
+              <p class="incoming">休憩するならどんなカフェがいい？</p>
+              <p class="outgoing">落ち着ける木々があるカフェがいいね。</p>
+              <p class="incoming">甘いものだったら何が好き？</p>
+              <p class="outgoing">バニラアイスとか、クリーム系のが好きだよ。</p>
+              <p class="incoming">夕方はどの辺にいたい？</p>
+              <p class="outgoing">海辺の近くの道を歩いたりしてたいな。</p>
+              <p class="incoming">帰りにお土産も見たいね、何買う？</p>
+              <p class="outgoing">鎌倉名物の和菓子とか、雑貨系のが欲しくなーい。</p>
+              <p class="incoming">家族の分も買ってく？</p>
+              <p class="outgoing">まあ、家族の分も一緒に買えると嬉しいな。</p>
+              <p class="incoming">晩ごはんは向こうで食べる？</p>
+              <p class="outgoing">向こうでちょっと軽く食べる予定だよ。</p>
+              <p class="incoming">帰りは何時くらいがいい？</p>
+              <p class="outgoing">午后6時前くらいに帰ろうかな。</p>
+              <p class="incoming">ちなみに雨降ったらどうする？</p>
+              <p class="outgoing">雨降っても行くから、傘持ってきてね。</p>
+              <p class="incoming">雨の日でも行けるところ知ってる？</p>
+              <p class="outgoing">知ってるよ、雨でも大丈夫な場所あるんだ。</p>
+              <p class="incoming">服装どうしようかな、何着てく？</p>
+              <p class="outgoing">軽めの服でいいよ、雨でも動きやすいから。</p>
+          </div>
+        </details>
+        <details class="tile chat-ideas">
+          <summary>試行 3　9文字 → 送信22通・606字　全文を読む</summary>
+          <p>復元した文「スーを差し上げます」　原文と完全一致。生成 37.29秒、復号と拒否試験 71.09秒。起動時間を含みます。</p>
+          <div class="chat-thread" tabindex="0" role="region" aria-label="試行3。左は固定の質問、右はQwen3で生成した返信">
+              <p class="incoming">土曜日、鎌倉に遊びに行かない？</p>
+              <p class="outgoing">いいよ、行きたいな！</p>
+              <p class="incoming">朝は何時ごろにする？</p>
+              <p class="outgoing">朝の8時頃かな？</p>
+              <p class="incoming">鎌倉駅ならどこで落ち合おうか？</p>
+              <p class="outgoing">鎌倉駅で降りたらすぐそばで合流しよう！</p>
+              <p class="incoming">着いたら最初にどこ行きたい？</p>
+              <p class="outgoing">まずは江の電で江の島まで行きたいな！</p>
+              <p class="incoming">そこってどんなところ？</p>
+              <p class="outgoing">江の島は海が近く、風が気持ちいいし、いい写真も撮れるからおすすめだよ！</p>
+              <p class="incoming">歩くなら何か持ってくものある？</p>
+              <p class="outgoing">何か飲み物や軽食持っていくと、疲れないし、道中も楽しめるからいいかも！</p>
+              <p class="incoming">途中で食べ歩きもしたいな、何食べたい？</p>
+              <p class="outgoing">海鮮ものとか、鎌倉名物のうどんとか、ちょっとしたお菓子も楽しいな！</p>
+              <p class="incoming">お昼は何系がいい？</p>
+              <p class="outgoing">カツカレーとか、ちょっと洋風なものが食べたいな！</p>
+              <p class="incoming">お店は予約しとく？</p>
+              <p class="outgoing">予約するといいかも、予約できるお店ならだよね！</p>
+              <p class="incoming">午後は海の方にも行けるかな？</p>
+              <p class="outgoing">海の方も行きたいな、気持ちよく泳げたら最高だよね！</p>
+              <p class="incoming">海までは何で行こう？</p>
+              <p class="outgoing">自転車で行こうかな、風を感じながらのんびり行きたいな！</p>
+              <p class="incoming">海辺で何したい？</p>
+              <p class="outgoing">ビーチでリラックスしたいな、海風の香りをしっかり感じたいな！</p>
+              <p class="incoming">そういえば写真撮るの好きだったよね、何撮る？</p>
+              <p class="outgoing">海の空や夕焼けを撮りたいな、色んな角度から写真を楽しみたいな！</p>
+              <p class="incoming">カメラ持ってくの？</p>
+              <p class="outgoing">うん、持っていくよ、写真をしっかり撮るために大事に使おう！</p>
+              <p class="incoming">休憩するならどんなカフェがいい？</p>
+              <p class="outgoing">ちょっとしたカフェで読書やお茶を楽しめる場所がいいな、静かな空間で話も弾むから。</p>
+              <p class="incoming">甘いものだったら何が好き？</p>
+              <p class="outgoing">チョコレートやアイスキャンディが特に好きだよ、甘さと苦さのバランスが絶妙だから！</p>
+              <p class="incoming">夕方はどの辺にいたい？</p>
+              <p class="outgoing">浜辺近くの場所が好きだな、海の景色を見てリラックスできるから。</p>
+              <p class="incoming">帰りにお土産も見たいね、何買う？</p>
+              <p class="outgoing">鎌倉の特産品とかお手土産にすると楽しそうだな、意外な意外な品も見つかるかも！</p>
+              <p class="incoming">家族の分も買ってく？</p>
+              <p class="outgoing">家族分も一緒に買えると嬉しいな、みんなで一緒に味わえるから！</p>
+              <p class="incoming">晩ごはんは向こうで食べる？</p>
+              <p class="outgoing">向こうの街中にある料亭で食べるのも良さそうだな、雰囲気も楽しめるから！</p>
+              <p class="incoming">帰りは何時くらいがいい？</p>
+              <p class="outgoing">午後六時半ぐらいがちょうどよくない？</p>
+              <p class="incoming">ちなみに雨降ったらどうする？</p>
+              <p class="outgoing">雨降ったって大丈夫だよ、傘持参すれば全然問題ないから！</p>
+          </div>
         </details>
       </section>
 

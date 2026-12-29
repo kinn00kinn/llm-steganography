@@ -32,6 +32,7 @@ from lsteg.steg.frequencies import frequency_table_entropy
 from lsteg.steg.mapping import STEGANOGRAPHY_KEY_SIZE
 
 _BYTE_MAPPING_DOMAIN = b"llm-steganography/v3/ollama-byte-candidate-mapping"
+DEFAULT_TAIL_SEED = 20260817
 _UINT32 = Struct(">I")
 _UINT64 = Struct(">Q")
 _FORBIDDEN_SPECIAL_MARKERS = ("<|im_start|>", "<|im_end|>", "<|endoftext|>")
@@ -202,7 +203,7 @@ def hide_bytes_ollama(
     config: OllamaDirectConfig | None = None,
     max_steps: int = 900,
     tail_steps: int = 24,
-    tail_seed: int = 20260817,
+    tail_seed: int = DEFAULT_TAIL_SEED,
 ) -> OllamaDirectCover:
     if not isinstance(payload, bytes):
         raise TypeError("payload must be bytes")
@@ -293,6 +294,7 @@ def extract_bytes_ollama(
     stego_key: bytes,
     config: OllamaDirectConfig | None = None,
     total_size_from_prefix: Callable[[bytes], int] | None = None,
+    verify_tail_steps: int | None = None,
 ) -> bytes:
     """Read a fixed size or use its first bytes to determine a bounded total once."""
     if payload_size < 0:
@@ -347,6 +349,19 @@ def extract_bytes_ollama(
             required_bits = total * 8
             total_size_from_prefix = None
         if encoder.settled_bit_length >= required_bits:
+            if verify_tail_steps is not None:
+                end = len(continuation)
+                _append_tail(
+                    source,
+                    raw_prompt_prefix,
+                    fixed_cover_prefix,
+                    continuation,
+                    config=cfg,
+                    max_steps=verify_tail_steps,
+                    seed=DEFAULT_TAIL_SEED,
+                )
+                if continuation[end:] != remaining:
+                    raise OllamaDirectCoverError("unexpected cover tail")
             return encoder.settled_bits().data[:payload_size]
 
     raise OllamaDirectCoverError(

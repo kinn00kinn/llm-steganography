@@ -24,6 +24,7 @@ from lsteg.steg.whitening import xor_whiten
 
 COVER_REVISION = "compact-cover-v1"
 _LENGTH_BYTES = 2
+_TAIL_STEPS = 65
 _MAX_FRAME = COMPACT_FIXED_OVERHEAD + MAX_SECRET_UTF8_BYTES
 MAX_COVER_BYTES = 32_768
 
@@ -38,6 +39,7 @@ class CoverProfile:
     prompt: str
     prefix: str
     config: OllamaDirectConfig
+    verify_tail: bool = False
 
 
 def canonical_cover(data: bytes) -> str:
@@ -67,7 +69,7 @@ def encode_cover(
         stego_key=key,
         config=profile.config,
         max_steps=950,
-        tail_steps=65,
+        tail_steps=_TAIL_STEPS,
     )
     data = cover.text.encode("utf-8")
     if canonical_cover(data) != cover.text:
@@ -98,6 +100,7 @@ def decode_cover(
             stego_key=key,
             config=profile.config,
             total_size_from_prefix=total_size,
+            verify_tail_steps=_TAIL_STEPS if profile.verify_tail else None,
         )
         frame = xor_whiten(transport, key)[_LENGTH_BYTES:]
         return decode_compact_secure_text_payload(frame, master_key)
