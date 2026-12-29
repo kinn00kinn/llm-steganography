@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { decode, encode, loadModel, newMaster, parse, samples } from "../../pages/chat.js";
+import {
+  decode, decodeExample, encode, encodeExample, lengthSamples, loadModel, newMaster, parse, samples,
+} from "../../pages/chat.js";
 
 const bytes = readFileSync(new URL("../../pages/data/chat-v1.json", import.meta.url));
 const model = await loadModel(bytes);
@@ -56,5 +58,30 @@ test("only ordered outgoing text and the correct key recover the sample", async 
     const words = model[0].choices[0];
     messages[0] = words[(first + 1) % 4] + messages[0].slice(words[first].length);
     await assert.rejects(decode(messages, master, model), { name: "OperationError" });
+  }
+});
+
+test("chat-v2 transmits every UTF-8 byte, including the last six characters", async () => {
+  assert.deepEqual(lengthSamples.map(s => s.label), [6, 9, 19, 39, 50, 100]);
+  assert.deepEqual(lengthSamples.map(s => [...s.text.normalize("NFC")].length), [6, 9, 19, 37, 48, 106]);
+  await assert.rejects(encodeExample("未登録", newMaster(), model));
+  for (const {text} of lengthSamples) {
+    const key = newMaster();
+    const messages = await encodeExample(text, key, model);
+    const bytes = new TextEncoder().encode(text).length + 30 * Math.ceil([...text].length / 100);
+    assert.equal(messages.length, Math.ceil(bytes / 2));
+    assert.equal(await decodeExample(messages, key, model), text);
+    await assert.rejects(decodeExample(messages, newMaster(), model));
+    await assert.rejects(decodeExample(messages.slice(0, -1), key, model));
+    await assert.rejects(decodeExample([...messages, messages[0]], key, model));
+    if (text.length > 100) {
+      const alternate = await encodeExample(text, key, model);
+      const splice = messages.slice(0, 165).concat(alternate.slice(165));
+      await assert.rejects(decodeExample(splice, key, model), { name: "OperationError" });
+    }
+    const [first] = parse(messages[0], model[0]);
+    const options = model[0].choices[0];
+    messages[0] = options[(first + 1) % 4] + messages[0].slice(options[first].length);
+    await assert.rejects(decodeExample(messages, key, model), { name: "OperationError" });
   }
 });

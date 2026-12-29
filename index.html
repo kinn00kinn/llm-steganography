@@ -12,8 +12,8 @@
       content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     >
     <title>llm-steganography — 開発状況</title>
-    <link rel="stylesheet" href="./pages/site.css?v=e83616f94149">
-    <script type="module" src="./pages/chat.js?v=3c9bf8a137a2"></script>
+    <link rel="stylesheet" href="./pages/site.css?v=193ef6b279c9">
+    <script type="module" src="./pages/chat.js?v=02ee27b93763"></script>
     <script src="./pages/site.js?v=f3de01ac81c8" defer></script>
   </head>
   <body>
@@ -79,19 +79,20 @@
       <section class="section" id="chat" aria-labelledby="chat-title">
         <div class="section-heading">
           <div>
-            <p class="kicker">CHAT-V1 / LIVE DEMO</p>
+            <p class="kicker">CHAT / LIVE DEMO</p>
             <h2 id="chat-title">土曜、どっか行かない？</h2>
           </div>
-          <p>右側が自分の送信文です。固定の会話候補から言い回しを選び、送信文だけを順に読み取って復号します。相手の返信は復号に使いません。</p>
+          <p>右側の送信文だけから秘密文を復元します。長い文は容量を確かめるため、同じ18往復の場面を繰り返します。最後の会話は必要な通数で止まります。</p>
         </div>
         <div class="tile chat-panel">
           <div class="chat-tools">
             <fieldset id="chat-controls" disabled>
-              <legend>架空の秘密文で試す</legend>
+              <legend>文字数別に暗号化を試す</legend>
               <div class="chat-actions">
                 <select id="chat-sample" aria-label="秘密文の選択"></select>
                 <button type="button" id="chat-generate">新しい鍵で再生成</button>
               </div>
+              <p class="chat-source">原文　<span id="chat-source"></span></p>
               <p id="chat-count"></p>
               <p id="chat-status" role="status">会話を準備中です。JavaScript と HTTPS が必要です。</p>
               <div class="chat-actions">
@@ -102,13 +103,39 @@
             </fieldset>
             <details>
               <summary>仕組みと制約</summary>
-              <p>会話モデルは固定の語句表 chat-v1 です。Qwen3 の推論や LINE への送信は行いません。各操作は元の会話から試します。</p>
-              <p>一時鍵をブラウザ内で生成し、HKDF-SHA-256 で用途を分離。AES-256-GCM で暗号化し、4択の整数 Range Coding で18通に288ビットを埋めます。秘密文は最大8バイトです。自然さや検出されにくさは未評価です。</p>
+              <p>表の文字数と実測が違う例は両方を表示します。106字は100字と6字に分けて暗号化し、両方の認証後に結合します。会話モデルは固定の語句表 chat-v1 です。Qwen3 の推論や LINE への送信は行いません。各操作は元の会話から試します。</p>
+              <p>一時鍵をブラウザ内で生成し、HKDF-SHA-256 で用途を分離。AES-256-GCM で暗号化し、4択の整数 Range Coding で1通につき16ビットを埋めます。指定6文は可変長の chat-v2、短文の基準例は固定長の chat-v1 です。自然さや検出されにくさは未評価です。</p>
               <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/adr/006-chat-v1.md">仕様と検証手順 ↗</a>
             </details>
           </div>
           <div class="chat-thread" id="chat-thread" tabindex="0" role="region" aria-label="週末の予定を相談する会話。左が相手、右が自分"></div>
         </div>
+        <details class="tile chat-ideas" id="situations">
+          <summary>会話のシチュエーション案を見る（20件）</summary>
+          <p>会話の書き出しと、やり取りを続ける話題の例です。デモで使用するのは1番のパン屋巡りです。以下の文例には秘密文を埋め込んでいません。</p>
+          <ol>
+              <li><strong>週末のパン屋巡り</strong><p>相手「土曜、どっか行かない？」<br>自分「この前話してた川沿いのパン屋、行ってみない？」</p><small>続きの話題　待ち合わせ、雨天の代案、帰りの寄り道</small></li>
+              <li><strong>映画のレイトショー</strong><p>相手「金曜の夜、あの映画まだやってる？」<br>自分「駅前の映画館なら、仕事終わりでも間に合いそう」</p><small>続きの話題　上映時間、座席、夕食</small></li>
+              <li><strong>ライブ帰りの合流</strong><p>相手「先に会場出たけど今どの辺？」<br>自分「まだ物販の列にいる！ 先に駅の方行ってて」</p><small>続きの話題　目印、混雑、帰りの電車</small></li>
+              <li><strong>初めてのキャンプ</strong><p>相手「テント以外に何持ってけばいい？」<br>自分「夜冷えるみたいだから、ブランケット一枚あるといいかも」</p><small>続きの話題　持ち物、買い出し、車の分担</small></li>
+              <li><strong>朝の散歩</strong><p>相手「明日もちょっと歩く？」<br>自分「うん、昨日の続きで橋の向こうまで行ってみたい」</p><small>続きの話題　起床時間、散歩道、朝ごはん</small></li>
+              <li><strong>日帰り温泉</strong><p>相手「今度の休み、温泉行く話どうする？」<br>自分「行きたい！ 送迎バスがあるとこ見つけたよ」</p><small>続きの話題　行き方、タオルの貸し出し、帰りの時間</small></li>
+              <li><strong>友人の誕生日</strong><p>相手「プレゼントもう決めた？」<br>自分「前に欲しがってたマグ、まだ売ってるかな」</p><small>続きの話題　色選び、予算、渡すタイミング</small></li>
+              <li><strong>久しぶりの同窓会</strong><p>相手「今のところ何人来られそう？」<br>自分「昨日ふたりから返事きたから、いま八人だよ」</p><small>続きの話題　お店の広さ、日程、出欠の確認</small></li>
+              <li><strong>持ち寄りごはん</strong><p>相手「明日なに作ってく？」<br>自分「ポテサラにしようかな。誰かとかぶってない？」</p><small>続きの話題　献立、人数、取り皿</small></li>
+              <li><strong>家族の買い物</strong><p>相手「帰りスーパー寄れる？」<br>自分「寄れるよ。冷蔵庫に卵まだあったっけ」</p><small>続きの話題　在庫、夕食、売り切れ時の代案</small></li>
+              <li><strong>宅配便の受け取り</strong><p>相手「今日の荷物って何時に来る？」<br>自分「夕方の枠にしたよ。帰るの間に合いそう？」</p><small>続きの話題　帰宅予定、置き場所、箱の片付け</small></li>
+              <li><strong>引っ越しの手伝い</strong><p>相手「段ボールまだ足りてる？」<br>自分「本を詰めたらもう残り二枚になっちゃった」</p><small>続きの話題　資材、車の到着、休憩</small></li>
+              <li><strong>猫のお世話</strong><p>相手「ごはんあげた？」<br>自分「うん、さっき完食して今は窓際で寝てるよ」</p><small>続きの話題　食事の様子、おもちゃ、帰宅予定</small></li>
+              <li><strong>ゼミの発表準備</strong><p>相手「スライドの最後、見てもらえる？」<br>自分「見たよ。写真がある方が説明しやすそう」</p><small>続きの話題　図の配置、担当、通し練習</small></li>
+              <li><strong>授業ノートの貸し借り</strong><p>相手「昨日の板書、最後まで写せた？」<br>自分「最後の図だけ写真に撮ったよ。あとで一緒に見る？」</p><small>続きの話題　抜けた箇所、空きコマ、返却</small></li>
+              <li><strong>部活の練習試合</strong><p>相手「明日の体育館ってどっちだっけ？」<br>自分「校門から遠い方！ 去年もそこでやったよ」</p><small>続きの話題　道順、持ち物、集合</small></li>
+              <li><strong>在宅勤務の昼休み</strong><p>相手「今日お昼ちょっと外出ない？」<br>自分「出たい！ 午前の打ち合わせがあと少しで終わる」</p><small>続きの話題　休憩時間、混み具合、テイクアウト</small></li>
+              <li><strong>写真の整理</strong><p>相手「旅行の写真、もう見た？」<br>自分「今見てる。夕方の海、思ったよりきれいに撮れてた」</p><small>続きの話題　お気に入り、アルバム、印刷</small></li>
+              <li><strong>ゲームの協力プレイ</strong><p>相手「今夜ちょっと続きやらない？」<br>自分「やろう。昨日のボス、もう一回だけ挑戦したい」</p><small>続きの話題　開始時間、役割、切り上げ時</small></li>
+              <li><strong>ベランダ菜園</strong><p>相手「この前のバジル、芽出た？」<br>自分「出たよ！ 朝見たら小さい葉っぱが二つ並んでた」</p><small>続きの話題　鉢の置き場所、成長、収穫後の料理</small></li>
+          </ol>
+        </details>
       </section>
 
       <section class="section" id="pilot" aria-labelledby="pilot-title">
