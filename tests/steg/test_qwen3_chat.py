@@ -9,7 +9,17 @@ from lsteg.model.ollama_api import OllamaLogprobResponse, OllamaRequestMetrics, 
 from lsteg.payload import generate_master_key
 from lsteg.steg.compact_cover import InvalidCoverError
 from lsteg.steg.ollama_direct import OllamaDirectCapacityError
-from lsteg.steg.qwen3_chat import DENSE_PROFILE, INCOMING, WIDE_PROFILE, decode_chat, encode_chat
+from lsteg.steg.qwen3_chat import (
+    BRIEF_PROFILE,
+    DENSE_PROFILE,
+    FOCUSED_PROFILE,
+    INCOMING,
+    WIDE_PROFILE,
+    _ChatSource,
+    chat_profile,
+    decode_chat,
+    encode_chat,
+)
 
 
 class ScriptedModel:
@@ -85,7 +95,8 @@ class SkewedModel(ScriptedModel):
         )
 
 
-def test_v3_replays_skewed_candidates_and_checks_tail() -> None:
+@pytest.mark.parametrize("version", ["v3", "v4", "v5"])
+def test_weighted_profiles_replay_skewed_candidates_and_check_tail(version: str) -> None:
     assert WIDE_PROFILE == replace(
         DENSE_PROFILE,
         revision="qwen3-kamakura-chat-v3",
@@ -95,17 +106,70 @@ def test_v3_replays_skewed_candidates_and_checks_tail() -> None:
     text = "来週はみんなで出かけよう" * 3
     counts: list[tuple[int, int]] = []
     messages = encode_chat(
-        SkewedModel(), text, key, wide=True, on_bits=lambda n, total: counts.append((n, total))
+        SkewedModel(),
+        text,
+        key,
+        version=version,
+        on_bits=lambda n, total: counts.append((n, total)),
     )
     done, target = counts[-1]
     assert done == target and target > 0
     assert all(limit == target and 0 <= n <= limit for n, limit in counts)
     assert counts == sorted(counts)
-    assert decode_chat(SkewedModel(), messages, key, wide=True) == text
+    assert decode_chat(SkewedModel(), messages, key, version=version) == text
     with pytest.raises(InvalidCoverError):
         decode_chat(SkewedModel(), messages, key, dense=True)
     with pytest.raises(InvalidCoverError):
-        decode_chat(SkewedModel(), messages, generate_master_key(), wide=True)
+        decode_chat(SkewedModel(), messages, generate_master_key(), version=version)
     for broken in (messages[:-1], messages[::-1], (*messages, "追加。")):
         with pytest.raises(InvalidCoverError):
-            decode_chat(SkewedModel(), broken, key, wide=True)
+            decode_chat(SkewedModel(), broken, key, version=version)
+
+
+def test_v4_prompt_and_length_adjustment_are_opt_in() -> None:
+    assert chat_profile(version="v4") == BRIEF_PROFILE
+    assert BRIEF_PROFILE == replace(
+        DENSE_PROFILE,
+        revision="qwen3-kamakura-chat-v4",
+        config=replace(DENSE_PROFILE.config, temperature=1.82),
+    )
+    assert chat_profile(wide=True) == chat_profile(version="v3")
+    assert chat_profile(dense=True) == chat_profile(version="v2")
+    with pytest.raises(ValueError):
+        chat_profile(version="missing")
+    with pytest.raises(ValueError):
+        chat_profile(version="v4", dense=True)
+    backend = ScriptedModel()
+    prefix = "あ" * 8
+    for brief, score in ((False, -1.0), (True, -1.8)):
+        response = _ChatSource(
+            backend, BRIEF_PROFILE if brief else DENSE_PROFILE
+        ).next_token_candidates(prefix, top_logprobs=20, num_ctx=2048, keep_alive="30m")
+        assert ("朝は鎌倉駅の東口か西口に集合" in backend.prompts[-1]) == brief
+        assert len(response.candidates) == 16
+        assert all(c.logprob == score for c in response.candidates)
+    response = _ChatSource(backend, BRIEF_PROFILE).next_token_candidates(
+        "", top_logprobs=20, num_ctx=2048, keep_alive="30m"
+    )
+    assert all(c.logprob == -1.0 for c in response.candidates)
+
+
+def test_v5_downweights_long_tail_after_filtering() -> None:
+    class TailModel(ScriptedModel):
+        def next_token_candidates(
+            self, raw_prompt: str, **options: object
+        ) -> OllamaLogprobResponse:
+            response = super().next_token_candidates(raw_prompt, **options)
+            return replace(
+                response,
+                candidates=tuple(
+                    replace(c, logprob=-2.0 - i) for i, c in enumerate(response.candidates)
+                ),
+            )
+
+    backend = TailModel()
+    response = _ChatSource(backend, FOCUSED_PROFILE).next_token_candidates(
+        "", top_logprobs=20, num_ctx=2048, keep_alive="30m"
+    )
+    assert "人名を作らない" in backend.prompts[0]
+    assert [c.logprob for c in response.candidates[:6]] == [-2, -3, -4, -5, -6, -11]

@@ -353,7 +353,7 @@ main {
   overflow-wrap: anywhere;
 }
 
-#long-chat table {
+:is(#long-chat, #brief-chat) table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
@@ -361,29 +361,29 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
-#long-chat th, #long-chat td {
+:is(#long-chat, #brief-chat) th, :is(#long-chat, #brief-chat) td {
   padding: .85rem .35rem;
   border-bottom: 1px solid var(--soft-line);
   text-align: center;
 }
 
-#long-chat thead {
+:is(#long-chat, #brief-chat) thead {
   background: var(--surface-muted);
 }
 
-#long-chat .verified {
+:is(#long-chat, #brief-chat) .verified {
   background: var(--green);
   color: var(--green-ink);
   font-weight: 700;
 }
 
-#long-chat td span {
+:is(#long-chat, #brief-chat) td span {
   display: block;
   font-size: .86em;
   font-weight: 500;
 }
 
-#long-chat th:first-child { width: 20%; }
+:is(#long-chat, #brief-chat) th:first-child { width: 20%; }
 #long-chat th:nth-child(2) { width: 17%; }
 
 .pilot-steps {
