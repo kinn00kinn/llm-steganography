@@ -7,25 +7,26 @@ import json
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from qwen3_cover import server
 
 from lsteg.model.qwen3_local import Qwen3Source
 from lsteg.payload import generate_master_key
-from lsteg.steg.compact_cover import InvalidCoverError
+from lsteg.steg.compact_cover import InvalidCoverError, transport_bits
 from lsteg.steg.ollama_direct import OllamaDirectCapacityError, OllamaDirectDeterminismError
-from lsteg.steg.qwen3_chat import INCOMING, PROFILE, decode_chat, encode_chat
+from lsteg.steg.qwen3_chat import DENSE_PROFILE, INCOMING, PROFILE, decode_chat, encode_chat
 
-SAMPLES = {6: "ゴイゴイスー", 9: "スーを差し上げます"}
+SAMPLES = {6: "ゴイゴイスー", 9: "スーを差し上げます", 19: "なんで俺がこんな暗号を解かなあかんねん"}
 
 
-def receive(executable: Path, model: Path, negative: bool) -> None:
+def receive(executable: Path, model: Path, negative: bool, dense: bool) -> None:
     key = sys.stdin.buffer.read(32)
     messages = tuple(json.loads(sys.stdin.buffer.read()))
     with server(executable, model) as conn:
         source = Qwen3Source(conn)
-        restored = decode_chat(source, messages, key)
+        restored = decode_chat(source, messages, key, dense=dense)
         if negative:
             if len(messages) < 2 or messages[0] == messages[1]:
                 raise RuntimeError("cannot test swapping two distinct messages")
@@ -36,7 +37,7 @@ def receive(executable: Path, model: Path, negative: bool) -> None:
             ]
             for test_key, text in cases:
                 try:
-                    decode_chat(Qwen3Source(conn), text, test_key)
+                    decode_chat(Qwen3Source(conn), text, test_key, dense=dense)
                 except InvalidCoverError:
                     continue
                 raise RuntimeError("unexpected acceptance")
@@ -44,13 +45,28 @@ def receive(executable: Path, model: Path, negative: bool) -> None:
         print(json.dumps([restored, source.calls]))
 
 
-def probe(executable: Path, model: Path, negative: bool, sample: str) -> None:
+def run_probe(
+    executable: Path,
+    model: Path,
+    negative: bool,
+    sample: str,
+    progress: Callable[[str], None] | None = None,
+    *,
+    dense: bool = False,
+) -> tuple[dict[str, object], tuple[str, ...], str]:
+    """Share the same experiment with the local UI, exposing no unverified text."""
     key = generate_master_key()
     start = time.perf_counter()
+    if progress:
+        progress("モデルの照合と起動")
     with server(executable, model) as conn:
+        if progress:
+            progress("Qwen3 で返信を生成中")
         source = Qwen3Source(conn)
-        messages = encode_chat(source, sample, key)
+        messages = encode_chat(source, sample, key, dense=dense)
     generated = time.perf_counter()
+    if progress:
+        progress("モデルを再起動して復号と検証を実行中")
     command = [
         sys.executable,
         __file__,
@@ -62,6 +78,8 @@ def probe(executable: Path, model: Path, negative: bool, sample: str) -> None:
     ]
     if negative:
         command.append("--negative")
+    if dense:
+        command.append("--dense")
     receiver = subprocess.run(
         command,
         input=key + json.dumps(messages).encode(),
@@ -72,22 +90,30 @@ def probe(executable: Path, model: Path, negative: bool, sample: str) -> None:
     if restored != sample:
         raise InvalidCoverError
     elapsed = time.perf_counter() - generated
-    print(
-        json.dumps(
-            {
-                "profile": PROFILE.revision,
-                "sample_characters": len(sample),
-                "exact": True,
-                "outgoing": len(messages),
-                "characters": sum(map(len, messages)),
-                "encode_requests": source.calls,
-                "decode_requests": calls,
-                "sender_seconds": round(generated - start, 2),
-                "receiver_seconds": round(elapsed, 2),
-                "rejection_checks": 3 if negative else 0,
-            }
-        )
+    profile = DENSE_PROFILE if dense else PROFILE
+    return (
+        {
+            "profile": profile.revision,
+            "bits": transport_bits(sample, profile),
+            "baseline_bits": transport_bits(sample, PROFILE),
+            "sample_characters": len(sample),
+            "exact": True,
+            "outgoing": len(messages),
+            "characters": sum(map(len, messages)),
+            "encode_requests": source.calls,
+            "decode_requests": calls,
+            "sender_seconds": round(generated - start, 2),
+            "receiver_seconds": round(elapsed, 2),
+            "rejection_checks": 3 if negative else 0,
+        },
+        messages,
+        restored,
     )
+
+
+def probe(executable: Path, model: Path, negative: bool, sample: str, dense: bool) -> None:
+    metrics, messages, _ = run_probe(executable, model, negative, sample, dense=dense)
+    print(json.dumps(metrics))
     for i, message in enumerate(messages):
         print(f"相手　{INCOMING[i]}\n自分　{message}")
 
@@ -98,13 +124,16 @@ def main() -> None:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--sample", type=int, choices=tuple(SAMPLES), default=6)
     parser.add_argument("--negative", action="store_true", help="Check wrong key, loss and swap")
+    parser.add_argument(
+        "--dense", action="store_true", help="Use the compact Japanese chat v2 profile"
+    )
     parser.add_argument("--receive", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
         if args.receive:
-            receive(args.server, args.model, args.negative)
+            receive(args.server, args.model, args.negative, args.dense)
         else:
-            probe(args.server, args.model, args.negative, SAMPLES[args.sample])
+            probe(args.server, args.model, args.negative, SAMPLES[args.sample], args.dense)
     except (
         InvalidCoverError,
         OllamaDirectCapacityError,

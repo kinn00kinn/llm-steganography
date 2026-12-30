@@ -12,7 +12,7 @@
       content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     >
     <title>llm-steganography — 開発状況</title>
-    <link rel="stylesheet" href="./pages/site.css?v=3e4e7a653e4b">
+    <link rel="stylesheet" href="./pages/site.css?v=c954bdd966c4">
     <script type="module" src="./pages/chat.js?v=a60bea525a17"></script>
     <script src="./pages/site.js?v=f3de01ac81c8" defer></script>
   </head>
@@ -43,7 +43,7 @@
           <h1 id="page-title">会話に言葉を<br>隠せるか。</h1>
           <p class="intro-lead">
             暗号化と復号をブラウザで実行します。会話デモは固定の言い回しを使い、LLM は動かしません。
-            Qwen3 が生成したチャットの全文と復元結果も別に掲載しています。
+            <a href="#local-chat">自分のPCで Qwen3 を動かす</a>と、返信の生成から復号まで試せます。
           </p>
           <div class="intro-actions">
             <a class="primary-action" href="#chat">会話で試す</a>
@@ -156,10 +156,43 @@
         </details>
       </section>
 
+      <section class="section" id="local-chat" aria-labelledby="local-chat-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">QWEN3 8B ／ WINDOWS x64</p>
+            <h2 id="local-chat-title">実モデルで試す</h2>
+          </div>
+          <p>鎌倉に行く相談を題材に、Qwen3 が返信の候補を毎回計算します。日本語の圧縮を加えた v2 と従来の v1 を切り替えて、同じ原文に必要なビット数を比べられます。</p>
+        </div>
+        <div class="tile pilot-panel">
+          <ol class="pilot-steps">
+            <li><span>6文字 ／ ゴイゴイスー</span><strong>376 → 288 ビット</strong><p>23.4%削減</p></li>
+            <li><span>9文字 ／ スーを差し上げます</span><strong>472 → 328 ビット</strong><p>30.5%削減</p></li>
+            <li><span>19文字 ／ なんで俺が…</span><strong>672 → 424 ビット</strong><p>36.9%削減</p></li>
+          </ol>
+          <div class="pilot-checks">
+            <h3>初回は PowerShell で次の3行を実行</h3>
+            <pre><code>git clone https://github.com/kinn00kinn/llm-steganography.git
+Set-Location llm-steganography
+.\start-chat.cmd</code></pre>
+            <dl>
+              <div><dt>用意するもの</dt><dd>Windows x64、<a href="https://git-scm.com/downloads/win">Git</a>、初回のネット接続。試験機は RTX 4060 Laptop 8 GB、メモリ16 GB。空き容量は12 GB以上が目安です。</dd></div>
+              <div><dt>起動する</dt><dd>uv 0.11.32、Python 3.12.10、依存パッケージを準備し、PC内の 127.0.0.1 でサイトを開きます。自動で開かない場合は端末に出たURLを使います。次回からは start-chat.cmd をダブルクリック。終了は端末で Ctrl+C です。</dd></div>
+              <div><dt>モデルを取得</dt><dd>原文を選び、実行ボタンを押します。既存ファイルを利用できない場合は <a href="https://ollama.com/huihui_ai/qwen3-abliterated:8b-v2-q4_K_M">huihui_ai/qwen3-abliterated:8b-v2-q4_K_M</a>（約5.0 GB）と <a href="https://github.com/ollama/ollama/releases/tag/v0.30.11">Ollama 0.30.11</a> の推論用ファイル（約1.5 GB）を自動取得し、SHA-256 を照合します。安全性の調整を弱めた派生モデルのため、不適切な表現が出ることがあります。</dd></div>
+              <div><dt>結果を確認</dt><dd>返信を生成後、モデルを再起動します。同じ質問列と鍵で返信本文から原文を復元し、別鍵・欠落・順序変更を拒否できたときだけ結果を表示します。鍵は毎回変わります。36通の上限に達したら再試行してください。</dd></div>
+              <div><dt>v2 の実測</dt><dd>6文字は22通・324字、9文字は18通・358字、19文字は22通・466字と23通・477字から復元できました。19文字を従来版で試した1回は会話の上限に達しました。試行数が少なく、成功率は未評価です。</dd></div>
+            </dl>
+          </div>
+          <p class="pilot-note">上の数字は暗号化と長さ情報を含むビット数です。会話の字数は毎回変わります。
+            <a class="text-link" href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/qwen3-chat.md">全6例の比較と実行条件 ↗</a>
+          </p>
+        </div>
+      </section>
+
       <section class="section" id="qwen3-chat" aria-labelledby="qwen3-chat-title">
         <div class="section-heading">
           <div>
-            <p class="kicker">QWEN3 8B ／ ローカル実測記録</p>
+            <p class="kicker">QWEN3 8B ／ 従来版 v1 の実測記録</p>
             <h2 id="qwen3-chat-title">鎌倉に遊びに行かない？</h2>
           </div>
           <p>友達の質問は固定し、返信の候補を Qwen3 で毎回計算しました。受信側ではモデルを再起動し、同じ質問列と共有鍵を使って送信文から秘密文を復元しました。</p>
@@ -174,7 +207,7 @@
             </dl>
           </div>
           <p class="pilot-note">こちらは実験時の記録です。上の固定候補デモとは暗号形式も異なり、ブラウザでの再復号はできません。鍵は保存せず、新しい鍵で再試験できます。
-            <a class="text-link" href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/qwen3-chat.md">手元で再試験する手順と予備試験の結果 ↗</a>
+            <a class="text-link" href="#local-chat">手元で再試験する手順へ</a>
           </p>
         </div>
         <details class="tile chat-ideas">

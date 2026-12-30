@@ -1,4 +1,4 @@
-"""Authenticated cover v1. The length prefix and compact frame share a Range stream."""
+"""Authenticated covers. V1 prefixes length, dense v2 embeds it in the metadata."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from lsteg.payload import (
     derive_keys,
     encode_compact_secure_text_payload,
 )
+from lsteg.payload.compact_crypto import compact_frame_size, dense_frame_size
 from lsteg.steg.ollama_direct import (
     OllamaCandidateSource,
     OllamaDirectConfig,
@@ -40,6 +41,12 @@ class CoverProfile:
     prefix: str
     config: OllamaDirectConfig
     verify_tail: bool = False
+    dense: bool = False
+
+
+def transport_bits(message: str, profile: CoverProfile) -> int:
+    size = compact_frame_size(message, dense=profile.dense)
+    return 8 * (size if profile.dense else size + _LENGTH_BYTES)
 
 
 def canonical_cover(data: bytes) -> str:
@@ -58,9 +65,10 @@ def encode_cover(
     source: OllamaCandidateSource, profile: CoverProfile, message: str, master_key: bytes
 ) -> bytes:
     """Produce a candidate. Verify with a fresh source before releasing it."""
-    frame = encode_compact_secure_text_payload(message, master_key).frame
+    frame = encode_compact_secure_text_payload(message, master_key, dense=profile.dense).frame
     key = derive_keys(master_key).steganography
-    transport = xor_whiten(len(frame).to_bytes(_LENGTH_BYTES, "big") + frame, key)
+    prefix = b"" if profile.dense else len(frame).to_bytes(_LENGTH_BYTES, "big")
+    transport = xor_whiten(prefix + frame, key)
     cover = hide_bytes_ollama(
         source,
         profile.prompt,
@@ -85,7 +93,10 @@ def decode_cover(
     text = canonical_cover(data)
 
     def total_size(prefix: bytes) -> int:
-        size = int.from_bytes(xor_whiten(prefix, key), "big")
+        header = xor_whiten(prefix, key)
+        if profile.dense:
+            return dense_frame_size(header)
+        size = int.from_bytes(header, "big")
         if not COMPACT_FIXED_OVERHEAD <= size <= _MAX_FRAME:
             raise InvalidCoverError
         return _LENGTH_BYTES + size
@@ -102,7 +113,8 @@ def decode_cover(
             total_size_from_prefix=total_size,
             verify_tail_steps=_TAIL_STEPS if profile.verify_tail else None,
         )
-        frame = xor_whiten(transport, key)[_LENGTH_BYTES:]
-        return decode_compact_secure_text_payload(frame, master_key)
+        raw = xor_whiten(transport, key)
+        frame = raw if profile.dense else raw[_LENGTH_BYTES:]
+        return decode_compact_secure_text_payload(frame, master_key, dense=profile.dense)
     except (OllamaDirectCoverError, PayloadCodecError):
         raise InvalidCoverError from None

@@ -12,3 +12,4 @@
 *.js text eol=lf
 .nojekyll text eol=lf
 *.ps1 text eol=crlf
+*.cmd text eol=crlf

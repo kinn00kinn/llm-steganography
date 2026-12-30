@@ -336,6 +336,23 @@ main {
   overflow: hidden;
 }
 
+#local-chat pre {
+  margin: 1rem 0;
+  padding: 1rem 1.2rem;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--green);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 0.94rem/1.85 Consolas, monospace;
+  user-select: all;
+}
+
+#local-chat dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .pilot-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
