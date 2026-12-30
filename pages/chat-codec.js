@@ -60,6 +60,13 @@ function render(frame, model, order) {
   }).join(""));
 }
 
+// For the teaching view only. Reuse the actual first position's keyed order.
+export async function openingChoices(master, model, version) {
+  const [, steg] = await derive(master, parameters(version));
+  const [order] = await ordering(steg, 1);
+  return order.map(index => model[0].choices[0][index]);
+}
+
 export function parse(text, row) {
   const match = row.pattern.exec(text);
   if (!match || match[0] !== text) throw new InvalidFrame("unknown message");

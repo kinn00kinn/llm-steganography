@@ -1,6 +1,6 @@
 // Public sample policy and presentation only. The receiver never imports this module.
-import { digest, fetchModel, newMaster, parse, receive, send } from "./chat-codec.js?v=8c829ea69640";
-export { loadModel, newMaster, parse } from "./chat-codec.js?v=8c829ea69640";
+import { openingChoices, digest, fetchModel, newMaster, parse, receive, send } from "./chat-codec.js?v=0e4d9cad016e";
+export { loadModel, newMaster, parse } from "./chat-codec.js?v=0e4d9cad016e";
 
 export const samples = ["南口", "17時半", "青い", "🍋"];
 export const lengthSamples = [
@@ -37,7 +37,7 @@ export async function decodeExample(messages, master, model) {
 }
 
 async function verify(messages, master, version) {
-  const url = new URL("./chat-receiver.js?v=6e52eb587b77", import.meta.url);
+  const url = new URL("./chat-receiver.js?v=4592a542cff5", import.meta.url);
   const worker = new Worker(url, { type: "module" });
   let timer;
   try {
@@ -123,6 +123,14 @@ async function startDemo() {
         byId("chat-version").textContent = version;
         const sent = await generate(source, master, model, version);
         session = { master, source, version, ...sent };
+        const choices = await openingChoices(master, model, version);
+        const [first] = parse(sent.messages[0], model[0]);
+        const original = model[0].choices[0][first];
+        byId("chat-bits").replaceChildren(...choices.map((word, i) => {
+          const item = document.createElement(original === word ? "strong" : "span");
+          item.textContent = i.toString(2).padStart(2, "0") + " → " + word;
+          return item;
+        }));
         senderHash.textContent = sent.hash;
       }
       if (action !== "verify") simulate(action);

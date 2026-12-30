@@ -11,10 +11,10 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     >
-    <title>llm-steganography — 開発状況</title>
-    <link rel="stylesheet" href="./pages/site.css?v=c88e027ddeb8">
-    <script type="module" src="./pages/chat.js?v=a60bea525a17"></script>
-    <script src="./pages/site.js?v=f3de01ac81c8" defer></script>
+    <title>llm-steganography — 日本語の会話で試す</title>
+    <link rel="stylesheet" href="./pages/site.css?v=5112205fbf25">
+    <script type="module" src="./pages/chat.js?v=95fdb509b305"></script>
+    <script src="./pages/site.js?v=07e0fcbe76fc" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">本文へ移動</a>
@@ -27,8 +27,8 @@
         </a>
         <div class="header-links">
           <a href="#chat">会話デモ</a>
-          <a href="#brief-chat">実験結果</a>
-          <a href="#phases">進捗</a>
+          <a href="#evaluation">自然さ</a>
+          <a href="./model.html">実モデル</a>
           <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">
             GitHub <span aria-hidden="true">↗</span>
           </a>
@@ -39,50 +39,67 @@
     <main id="main-content">
       <section class="intro-grid" id="top" aria-labelledby="page-title">
         <div class="tile intro-copy">
-          <p class="kicker">OPEN RESEARCH / CHAT</p>
+          <p class="kicker">LLM STEGANOGRAPHY ／ 日本語の会話</p>
           <h1 id="page-title">会話に言葉を<br>隠せるか。</h1>
-          <p class="intro-lead">
-            暗号化と復号をブラウザで実行します。会話デモは固定の言い回しを使い、LLM は動かしません。
-            <a href="#local-chat">自分のPCで Qwen3 を動かす</a>と、返信の生成から復号まで試せます。
-          </p>
+          <p class="intro-lead">暗号で内容を守っても、暗号らしい文字列を送れば、秘密のやり取りだと気づかれるかもしれません。大規模言語モデル（LLM）の候補から言葉を選び、普通の会話に見える文章で秘密を運ぶ研究が、言語ステガノグラフィです。</p>
+          <p class="intro-lead"><a href="https://aclanthology.org/D19-1115/">Ziegler ら（2019）</a>は、言語モデルが予測する確率を使い、情報を文章に変えました。ここでは、友人への返信に暗号文を埋め込み、同じ鍵と生成条件を持つ相手が、こちらが送った合計400〜500字から元の文を取り出せるか調べます。</p>
           <div class="intro-actions">
-            <a class="primary-action" href="#chat">会話で試す</a>
-            <a href="#brief-chat">LLMの実験結果</a>
+            <a class="primary-action" href="#chat">ブラウザで試す</a>
+            <a href="./model.html" id="local-chat">実モデルで試す</a>
           </div>
         </div>
-
-        <aside class="tile progress-card" aria-labelledby="progress-title">
-          <div class="card-heading">
-            <p class="kicker" id="progress-title">PROJECT STATUS</p>
-            <span class="status-pill completed">進行中</span>
-          </div>
-          <p class="progress-value">
-            <strong data-summary="completed_phases">—</strong>
-            <span>/ <span data-summary="total_phases">—</span> 工程</span>
-          </p>
-          <div class="progress-track" aria-hidden="true">
-            <span id="progress-fill"></span>
-          </div>
-          <dl class="progress-meta">
-            <div>
-              <dt>最後に完了</dt>
-              <dd id="last-completed">読み込み中</dd>
-            </div>
-            <div>
-              <dt>次に検証</dt>
-              <dd id="next-phase">読み込み中</dd>
-            </div>
-          </dl>
+        <aside class="tile progress-card" aria-labelledby="example-title">
+          <p class="kicker" id="example-title">鎌倉旅行の相談 ／ 実測例</p>
+          <p class="quote-question">相手　朝は何時ごろにする？</p>
+          <p class="quote-answer">自分　東口で7時半がいいと思う！</p>
+          <p>この返信を含む24通、計428字から、48文字の秘密文を復元しました。</p>
+          <p>第三者が秘密の存在に気づかないかどうかは、まだ検証していません。</p>
+          <a class="text-link" href="#brief-chat">全文と失敗例を見る ↓</a>
         </aside>
       </section>
+
+      <section class="section" id="how" aria-labelledby="how-title">
+        <div class="section-heading">
+          <div><p class="kicker">仕組み ／ 共有鍵方式</p><h2 id="how-title">送るのは、返信の本文だけ</h2></div>
+          <p>送信者と受信者はあらかじめ秘密の鍵を安全に共有し、モデル・質問の順番・言葉を選ぶ規則とその版をそろえます。鍵は返信に含めません。</p>
+        </div>
+        <figure class="tile pilot-panel flow-figure">
+          <figcaption>送信者から受信者へ</figcaption>
+          <ol class="flow">
+            <li><small>送信側 1</small><b>秘密文を暗号化</b><p>文字を整え、必要に応じて圧縮。共有鍵から作った暗号用の鍵で、改変を検出できる暗号文にします。</p></li>
+            <li><small>送信側 2</small><b>言葉を選ぶ</b><p>LLM が次の言葉の候補を提示。暗号文などのビット列と、別に導いた埋め込み用の鍵で、返信を組み立てます。</p></li>
+            <li><small>チャットで送信</small><b>日本語の返信列</b><p>「行くよ！」<br>「東口で7時半がいいと思う！」<br>ほか22通</p></li>
+            <li><small>受信側 1</small><b>選択を読み戻す</b><p>同じ質問と、それまでの返信から候補を再計算。選ばれた言葉をたどり、ビット列に戻します。</p></li>
+            <li><small>受信側 2</small><b>認証して復号</b><p>暗号用の鍵で確かめ、認証に成功したときだけ秘密文を返します。実験ではさらに原文との一致を確認します。</p></li>
+          </ol>
+          <p class="pilot-note">受け手から見ると日本語の返信が暗号文の役割を果たします。内部では暗号化で得たバイト列を、言葉の選択で表現しています。秘密文そのものを LLM に入力する必要はありません。</p>
+        </figure>
+        <details class="tile chat-ideas" id="security">
+          <summary>何を守れる？　情報セキュリティの三要素</summary>
+          <p>例えば、旅行の相談に、二人だけで読みたい短いメモを載せるとします。返信が読まれてもメモの内容を知られにくくし、さらにメモの存在自体に気づかれにくくするのが狙いです。</p>
+          <div class="pilot-checks"><dl>
+            <div><dt>機密性</dt><dd>読んでよい人だけが内容を読めること。暗号化でメモを守ります。鍵が漏れたり、端末上で原文を見られたりすると守れません。文章の癖や送信量から秘密を疑われる可能性もあります。</dd></div>
+            <div><dt>完全性</dt><dd>勝手な変更に気づけること。暗号文の変更は認証タグで検査します。共有鍵を持つ人の区別や、返信の全表現の真正性、過去の会話の再送まで保証する仕組みではありません。</dd></div>
+            <div><dt>可用性</dt><dd>必要なときに使えること。1通の欠落や順序の違い、モデルの更新、鍵の紛失で復元できなくなることがあります。元の本文と順序、実行環境の維持が必要です。</dd></div>
+          </dl></div>
+          <p>三要素の定義は <a href="https://csrc.nist.gov/pubs/fips/199/final">NIST FIPS 199</a> を参照。秘密を隠した事実に気づかれにくいかは、別の評価項目です。実際の機密には使わないでください。</p>
+        </details>
+        <details class="tile chat-ideas" id="literature">
+          <summary>先行研究と、この実験が確かめたいこと</summary>
+          <p>文章の語句を置き換える方法から、確率に沿って文章を生成する方法へ研究が広がりました。<a href="https://aclanthology.org/D19-1115/">Ziegler ら（2019）</a>は言語モデルと算術符号を組み合わせ、生成文を人がどう読むかを調べました。<a href="https://aclanthology.org/2020.emnlp-main.22/">Shen ら（2020）</a>は符号化を状況に合わせて調整し、埋め込める量と統計的な見分けにくさを調べています。</p>
+          <p>本研究で知りたいのは、日本語の短いやり取りを何通重ねれば、一般的なノートPC用GPUで実用的な時間内に秘密文を復元できるかです。当面の目安は自分が送る合計400〜500字。相手の質問は両者が共有する台本です。実際の自由な会話や検出耐性は未検証です。</p>
+        </details>
+      </section>
+
+
 
       <section class="section" id="chat" aria-labelledby="chat-title">
         <div class="section-heading">
           <div>
             <p class="kicker">固定候補で検証 ／ LLM 推論なし</p>
-            <h2 id="chat-title">土曜、どっか行かない？</h2>
+            <h2 id="chat-title">4択で暗号文を運ぶ</h2>
           </div>
-          <p>「いいね」「行こう」「賛成」「行こ」の4択で2ビット。1通に8か所あり、右の送信文から16ビットを取り出せます。18通を超えると同じ場面を繰り返します。</p>
+          <p>まず原文を選び、右側の緑の返信に注目してください。「新しい鍵で再生成」を押すと、同じ秘密文でも言い回しが変わります。「冒頭を変える」で復元できなくなることも試せます。</p>
         </div>
         <div class="tile chat-panel">
           <div class="chat-tools">
@@ -95,6 +112,15 @@
               <p class="chat-source">原文　<span id="chat-source"></span></p>
               <p id="chat-count"></p>
               <p id="chat-status" role="status">会話を準備中です。JavaScript と HTTPS が必要です。</p>
+              <details class="chat-receipt">
+                <summary>最初の2ビットを見る ／ どうやって24通になる？</summary>
+                <p>① 毎回、新しい共有鍵を作ります。原文を暗号化し、長さや復号に必要な乱数などを加えて、0と1の列にします。</p>
+                <p>② 先頭から2ビットずつ読み、4つの言い方のうち1つを選びます。下は今回の生成時の冒頭です。太字が選ばれた言葉です。</p>
+                <div id="chat-bits"></div>
+                <p>③ 鍵と位置に応じて対応を決め直します。1通に8か所あるので16ビット。19通目からは同じ18場面を繰り返します。</p>
+                <p>④ 受信側は画面の返信から逆に2ビットずつ取り出し、認証して復号します。下の検証欄で送受信のデータが一致したか確認できます。</p>
+                <p>例「ゴイゴイスー」は UTF-8 で18バイト。暗号化で使う乱数12、ヘッダー2、認証タグ16を加えて48バイト。384ビット ÷ 16 で24通です。</p>
+              </details>
               <div class="chat-actions">
                 <button type="button" id="chat-edit">冒頭を変える</button>
                 <button type="button" id="chat-wrong">別の鍵で復号</button>
@@ -108,7 +134,7 @@
                   <button type="button" id="chat-drop">1通目を除く</button>
                   <button type="button" id="chat-swap">最初の2通を入れ替える</button>
                 </div>
-                <p>送受信で同じデータを得ると、下の2つの SHA-256 が一致します。再生成すると両方が変わります。拒否時には受信値を表示しません。</p>
+                <p>送受信で同じデータを得ると、下の2つの SHA-256 が一致します。再生成すると両方が変わります。一致はデータの照合用です。改変の検査には暗号の認証タグを使います。拒否時には受信値を表示しません。</p>
                 <dl>
                   <dt>暗号化後の搬送データ</dt><dd><code id="sender-hash"></code></dd>
                   <dt>送信文から取り出した搬送データ</dt><dd><code id="receiver-hash"></code></dd>
@@ -122,7 +148,7 @@
             <details>
               <summary>仕組みと制約</summary>
               <p>表の文字数と実測が違う例は両方を表示します。106字は100字と6字に分けて暗号化し、両方の認証後に結合します。会話モデルは固定の語句表 chat-v1 です。Qwen3 の推論や LINE への送信は行いません。「表示中の文」の再検証以外は元の会話から試します。</p>
-              <p>一時鍵をブラウザ内で生成し、HKDF-SHA-256 で用途を分離。AES-256-GCM で暗号化し、4択の整数 Range Coding で1通につき16ビットを埋めます。指定6文は可変長の chat-v2、短文の基準例は固定長の chat-v1 です。自然さや検出されにくさは未評価です。</p>
+              <p>一時鍵をブラウザ内で生成し、HKDF-SHA-256 で用途を分離。AES-256-GCM で暗号化し、4択の整数 Range Coding で1通につき16ビットを埋めます。指定6文は可変長の chat-v2、短文の基準例は固定長の chat-v1 です。実モデル版とは暗号方式・候補・版番号が異なり、相互に復号できません。固定候補の自然さや検出されにくさは未評価です。</p>
               <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/adr/006-chat-v1.md">仕様と検証手順 ↗</a>
             </details>
           </div>
@@ -156,6 +182,52 @@
         </details>
       </section>
 
+      <section class="section" id="evaluation" aria-labelledby="eval-title">
+        <div class="section-heading">
+          <div><p class="kicker">日本語の自然さ ／ 予備評価</p><h2 id="eval-title">どの段階で不自然になる？</h2></div>
+          <p>鎌倉の相談4件の冒頭8往復から、同じ履歴と質問に対する返信を3種類ずつ比較しました。条件名を伏せて1つのAIが採点した結果です。人による採点はこれからです。</p>
+        </div>
+        <div class="tile pilot-panel">
+          <ol class="pilot-steps">
+            <li><span>A ／ 元の確率で抽選</span><strong>4.09 / 5</strong><p>埋め込みなし。返答の適切さ 4.41</p></li>
+            <li><span>B ／ 短い候補を優先</span><strong>3.38 / 5</strong><p>埋め込みなし。返答の適切さ 3.72</p></li>
+            <li><span>C ／ 同じ規則で埋め込み</span><strong>3.66 / 5</strong><p>復号済みの返信。適切さ 3.94</p></li>
+          </ol>
+          <div class="pilot-checks">
+            <h3>まず候補の重み付けを見直す</h3>
+            <p>自然さは A から B で平均0.72点下がり、B から C では0.28点上がりました。今回、埋め込みを加えた段階で平均点の低下は見られません。暗号化だけの影響や、埋め込みで日本語が改善するとは判断できません。</p>
+            <a class="text-link" href="./review.html">条件名を隠して自分で採点する →</a>
+          </div>
+        </div>
+        <details class="tile chat-ideas">
+          <summary>評価方法・限界・数値データ</summary>
+          <p>各条件32件。直前の最大3往復を実測会話にそろえ、同じ質問への次の1通を比べました。A は v4 の候補に限定して元の確率を振り直した対照、B は v4 の確率から抽選、C は実際に暗号文を埋め込んだ v4 です。A も語彙や文字種に制限があります。</p>
+          <p>採点は日本語の自然さと、直前の会話に合った返答かを各1〜5点で評価。順序を入れ替えて提示しましたが、履歴から推測できる場合もあります。32件は独立した32会話ではありません。質問への適合や読者の印象を1つの自動指標で代用しません。</p>
+          <p>元の候補確率で見た選択の意外さは、1字あたり A 0.71、B 1.87、C 1.80ビットでした。値が大きいほどモデルが選びにくい語を使っています。埋め込めたビット数とは異なります。</p>
+          <p><a href="https://aclanthology.org/2020.acl-main.64/">Mehri・Eskenazi（2020）</a>の対話の多面的な評価と、<a href="https://aclanthology.org/2026.aiwolfdial-1.11/">Sung ら（2026）</a>の日本語の発話評価を参考に設計した独自の予備試験です。論文のベンチマークの再現値ではありません。</p>
+          <p><a href="./pages/data/reply-study.json">全返信・採点順・得点を含むデータ</a> ／ <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/reply-study.md">計算と再試験の手順</a></p>
+        </details>
+        <details class="tile chat-ideas" id="entropy">
+          <summary>どんな話題が向いている？　選択肢の広さとエントロピー</summary>
+          <p>「うん」以外に返しようがない質問より、いくつもの自然な返事が同じくらいありそうな質問ほど、言葉選びで多くの情報を表せる可能性があります。その選択の幅を確率から測る値がエントロピーです。4択が同確率なら2ビット、1つに偏るほど小さくなります。</p>
+          <p><a href="https://aclanthology.org/2026.eacl-long.36/">Huang ら（2026）</a>は元の分布からのずれを制約しながらエントロピーを高める方法を研究しました。ここでは質問そのものを変え、4場面の各質問から3回ずつ、計24通を生成しました。</p>
+          <div class="pilot-checks"><dl>
+            <div><dt>写真散歩</dt><dd>「夕焼けの写真を撮りたい？」は平均14.45ビット。「どんな写真を撮りたい？」は26.44ビット。被写体、時間帯、理由を話せます。</dd></div>
+            <div><dt>雨の日</dt><dd>映画館に行くかの確認は15.87ビット。過ごし方の相談は25.83ビット。屋内での好みや移動時間が次の話題になります。</dd></div>
+            <div><dt>持ち寄り</dt><dd>サラダを持っていくかの確認は28.45ビット。作りたい料理の相談は33.14ビット。存在しない料理名のような語も出ました。</dd></div>
+            <div><dt>誕生日</dt><dd>マグカップの提案は25.78ビット。贈り物を自由に提案する質問は20.92ビット。質問を広げても増えるとは限りません。</dd></div>
+          </dl></div>
+          <p>ここでの値は、埋め込みなしで生成した返信1通の各ステップのエントロピーを合計した平均です。長い返信ほど増える傾向があります。実際の容量や自然さを保証しません。次は写真散歩と雨の日を優先し、1字あたりの値と読みやすさも比べます。</p>
+        </details>
+      </section>
+
+
+      <div class="section-heading section"><div><p class="kicker">検証記録</p><h2>実験の詳細を読む</h2></div>
+        <p><a href="./model.html">手元のPCで再現する</a>　<a href="./review.html">サイトと日本語をレビューする</a></p>
+      </div>
+
+      <details class="tile archive">
+        <summary>37・48文字を埋め込んだ会話全文と失敗例（v4・v5）</summary>
       <section class="section" id="brief-chat" aria-labelledby="brief-chat-title">
         <div class="section-heading">
           <div>
@@ -182,7 +254,7 @@
             </dl>
           </div>
           <p class="pilot-note">以下は公開例での実測記録です。鍵は保存していません。
-            <a class="text-link" href="#local-chat">手元で再試験する</a>　<a class="text-link" href="./pages/data/brief-chat.json">6試行の数値データ</a>
+            <a class="text-link" href="./model.html">手元で再試験する</a>　<a class="text-link" href="./pages/data/brief-chat.json">6試行の数値データ</a>
           </p>
         </div>
         <details class="tile chat-ideas">
@@ -434,7 +506,10 @@
           </div>
         </details>
       </section>
+      </details>
 
+      <details class="tile archive">
+        <summary>以前のモデル実験と比較（v1〜v3）</summary>
       <section class="section" id="long-chat" aria-labelledby="long-chat-title">
         <div class="section-heading">
           <div>
@@ -462,43 +537,9 @@
               <div><dt>自然さの課題</dt><dd>v3 は低確率の語も選ばれやすくなります。待ち合わせの質問に別の駅名で答えるなど、文脈に合わない返信もありました。試行数が少なく、安定した改善は確認できていません。</dd></div>
             </dl>
           </div>
-          <p class="pilot-note"><a class="text-link" href="#local-chat">手元で試す</a>　<a class="text-link" href="./pages/data/long-chat.json">8試行の数値データ</a>　<a class="text-link" href="#qwen3-chat">従来版の会話全文</a></p>
+          <p class="pilot-note"><a class="text-link" href="./model.html">手元で試す</a>　<a class="text-link" href="./pages/data/long-chat.json">8試行の数値データ</a>　<a class="text-link" href="#qwen3-chat">従来版の会話全文</a></p>
         </div>
       </section>
-
-      <section class="section" id="local-chat" aria-labelledby="local-chat-title">
-        <div class="section-heading">
-          <div>
-            <p class="kicker">QWEN3 8B ／ WINDOWS x64</p>
-            <h2 id="local-chat-title">実モデルで試す</h2>
-          </div>
-          <p>Qwen3 が鎌倉旅行を相談する返信の候補を毎回計算します。37文字または48文字を選び、実験条件を v4 か v5 にすると今回の条件を試せます。初期設定は v2。下の3例は v1 から v2 への変化です。</p>
-        </div>
-        <div class="tile pilot-panel">
-          <ol class="pilot-steps">
-            <li><span>6文字 ／ ゴイゴイスー</span><strong>376 → 288 ビット</strong><p>23.4%削減</p></li>
-            <li><span>9文字 ／ スーを差し上げます</span><strong>472 → 328 ビット</strong><p>30.5%削減</p></li>
-            <li><span>19文字 ／ なんで俺が…</span><strong>672 → 424 ビット</strong><p>36.9%削減</p></li>
-          </ol>
-          <div class="pilot-checks">
-            <h3>初回は PowerShell で次の3行を実行</h3>
-            <pre><code>git clone https://github.com/kinn00kinn/llm-steganography.git
-Set-Location llm-steganography
-.\start-chat.cmd</code></pre>
-            <dl>
-              <div><dt>用意するもの</dt><dd>Windows x64、<a href="https://git-scm.com/downloads/win">Git</a>、初回のネット接続。試験機は RTX 4060 Laptop 8 GB、メモリ16 GB。空き容量は12 GB以上が目安です。</dd></div>
-              <div><dt>起動する</dt><dd>uv 0.11.32、Python 3.12.10、依存パッケージを準備し、PC内の 127.0.0.1 でサイトを開きます。自動で開かない場合は端末に出たURLを使います。次回からは start-chat.cmd をダブルクリック。終了は端末で Ctrl+C です。</dd></div>
-              <div><dt>モデルを取得</dt><dd>原文を選び、実行ボタンを押します。既存ファイルを利用できない場合は <a href="https://ollama.com/huihui_ai/qwen3-abliterated:8b-v2-q4_K_M">huihui_ai/qwen3-abliterated:8b-v2-q4_K_M</a>（約5.0 GB）と <a href="https://github.com/ollama/ollama/releases/tag/v0.30.11">Ollama 0.30.11</a> の推論用ファイル（約1.5 GB）を自動取得し、SHA-256 を照合します。安全性の調整を弱めた派生モデルのため、不適切な表現が出ることがあります。</dd></div>
-              <div><dt>結果を確認</dt><dd>原文と実験条件を選びます。生成中は確定したビット数を表示します。モデルを再起動し、同じ質問列と鍵で返信本文から原文を復元します。別鍵・欠落・順序変更も拒否できたときだけ会話を表示します。鍵は毎回変わります。</dd></div>
-              <div><dt>v2 の実測</dt><dd>6文字は22通・324字、9文字は18通・358字、19文字は22通・466字と23通・477字から復元できました。19文字を従来版で試した1回は会話の上限に達しました。試行数が少なく、成功率は未評価です。</dd></div>
-            </dl>
-          </div>
-          <p class="pilot-note">上の数字は暗号化と長さ情報を含むビット数です。会話の字数は毎回変わります。
-            <a class="text-link" href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/qwen3-chat.md">全6例の比較と実行条件 ↗</a>
-          </p>
-        </div>
-      </section>
-
       <section class="section" id="qwen3-chat" aria-labelledby="qwen3-chat-title">
         <div class="section-heading">
           <div>
@@ -517,7 +558,7 @@ Set-Location llm-steganography
             </dl>
           </div>
           <p class="pilot-note">こちらは実験時の記録です。上の固定候補デモとは暗号形式も異なり、ブラウザでの再復号はできません。鍵は保存せず、新しい鍵で再試験できます。
-            <a class="text-link" href="#local-chat">手元で再試験する手順へ</a>
+            <a class="text-link" href="./model.html">手元で再試験する手順へ</a>
           </p>
         </div>
         <details class="tile chat-ideas">
@@ -671,7 +712,6 @@ Set-Location llm-steganography
           </div>
         </details>
       </section>
-
       <section class="section" id="pilot" aria-labelledby="pilot-title">
         <div class="section-heading">
           <div>
@@ -699,7 +739,33 @@ Set-Location llm-steganography
           </p>
         </div>
       </section>
+      </details>
 
+      <details class="tile archive">
+        <summary>開発の進捗と工程ごとの検証結果</summary>
+        <aside class="tile progress-card" aria-labelledby="progress-title">
+          <div class="card-heading">
+            <p class="kicker" id="progress-title">PROJECT STATUS</p>
+            <span class="status-pill completed">進行中</span>
+          </div>
+          <p class="progress-value">
+            <strong data-summary="completed_phases">—</strong>
+            <span>/ <span data-summary="total_phases">—</span> 工程</span>
+          </p>
+          <div class="progress-track" aria-hidden="true">
+            <span id="progress-fill"></span>
+          </div>
+          <dl class="progress-meta">
+            <div>
+              <dt>最後に完了</dt>
+              <dd id="last-completed">読み込み中</dd>
+            </div>
+            <div>
+              <dt>次に検証</dt>
+              <dd id="next-phase">読み込み中</dd>
+            </div>
+          </dl>
+        </aside>
       <section class="section" id="results" aria-labelledby="results-title">
         <div class="section-heading">
           <div>
@@ -730,9 +796,9 @@ Set-Location llm-steganography
 
           <article class="tile result-card pending-card" id="comparison">
             <span class="status-pill research">品質比較は未完了</span>
-            <h3>通常の文章との比較は準備中です</h3>
+            <h3>会話全体の評価 ／ 通常の文章との比較は準備中です</h3>
             <p>
-              復号を確認した案と、同じ条件で生成した通常文との比較が必要です。
+              返信1通ごとの予備評価を実施しました。会話全体での検証は今後の課題です。
             </p>
             <div class="future-comparison" aria-label="公開結果に必要な検証">
               <span>同じ条件で作った通常文と埋め込み文</span>
@@ -742,7 +808,6 @@ Set-Location llm-steganography
           </article>
         </div>
       </section>
-
       <section class="section" id="samples" aria-labelledby="samples-title">
         <div class="section-heading">
           <div>
@@ -760,7 +825,6 @@ Set-Location llm-steganography
           <article class="sample-detail" id="sample-detail" aria-live="polite"></article>
         </div>
       </section>
-
       <section class="section" id="phases" aria-labelledby="phases-title">
         <div class="section-heading">
           <div>
@@ -781,6 +845,7 @@ Set-Location llm-steganography
           <article class="tile phase-detail" id="phase-detail" aria-live="polite"></article>
         </div>
       </section>
+      </details>
 
       <div class="load-error" id="load-error" role="alert" hidden>
         結果データを読み込めませんでした。

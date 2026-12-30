@@ -1,5 +1,5 @@
 // A fresh worker for each receipt. No sample list, expected digest, or DOM.
-import { fetchModel, isRejection, receive } from "./chat-codec.js?v=8c829ea69640";
+import { fetchModel, isRejection, receive } from "./chat-codec.js?v=0e4d9cad016e";
 
 self.onmessage = async ({ data: { messages, master, version } }) => {
   try {

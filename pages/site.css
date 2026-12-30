@@ -694,6 +694,7 @@ main {
   margin-bottom: 1.1rem;
 }
 
+.section-heading h1,
 .section-heading h2 {
   margin: 0;
   font-size: clamp(1.8rem, 5vw, 2.7rem);
@@ -1303,4 +1304,68 @@ footer {
   .progress-track span {
     transition: none;
   }
+}
+
+.intro-lead + .intro-lead { margin-top: 0.8rem; }
+.quote-question, .quote-answer {
+  width: fit-content;
+  padding: 0.6rem 0.9rem;
+  background: white;
+  border-radius: 4px 16px 16px;
+}
+.quote-answer {
+  margin-left: auto;
+  background: #baf3c6;
+  border-radius: 16px 4px 16px 16px;
+}
+.flow-figure { margin: 0; }
+.flow-figure figcaption { padding: 1rem 1.2rem; font-weight: 800; }
+.flow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  border-block: 2px solid var(--line);
+  list-style: none;
+}
+.flow li { position: relative; padding: 1.25rem; }
+.flow li:nth-child(3), #chat-bits strong { background: var(--green); }
+.flow li + li { border-left: 1px solid var(--line); }
+.flow li + li::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%);
+  width: 1.5rem;
+  border-radius: 50%;
+  text-align: center;
+  color: white;
+  background: var(--ink);
+  content: "→";
+}
+.flow small, .flow b { display: block; }
+.flow small, #history { color: var(--muted); }
+.flow p { font-size: 0.92rem; margin: 0.6rem 0 0; }
+.archive { padding: 1rem; margin-top: 1rem; }
+.archive > summary { font-weight: 800; cursor: pointer; }
+.archive > .section, .archive > aside, main > .section:first-child { margin-top: 1.5rem; }
+#chat-bits { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+#chat-bits > * { padding: 0.25rem; border: 1px solid var(--ink); border-radius: 6px; }
+#history p { margin: 0.2rem 0; }
+#answers fieldset { min-width: 0; margin: 1rem 0; border: 1px solid var(--ink); border-radius: 10px; }
+#answers legend { font-weight: 700; }
+#answers label { display: inline-block; margin: 0.3rem 1rem 0.3rem 0; }
+#answers select { padding: 0.3rem; margin-left: 0.5rem; font: inherit; }
+#notes { width: 100%; font: inherit; }
+#progress, details[id] { scroll-margin-top: 6rem; }
+@media (width <= 920px) {
+  .flow { grid-template-columns: 1fr; }
+  .flow li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .flow li + li::before { top: 0; left: 50%; content: "↓"; }
+}
+@media (width <= 620px) {
+  .archive { padding: 0.65rem; }
+  .header-inner { flex-wrap: wrap; gap: 0.25rem; }
+  .archive .section { scroll-margin-top: 7rem; }
+  .chat-ideas .pilot-checks { padding-inline: 0; }
 }
