@@ -35,10 +35,14 @@ Set-Location llm-steganography
 .\start-chat.cmd
 ```
 
-ローカルサイトで6・9・19文字の例と方式を選びます。v2 は日本語を圧縮し、v1 は従来方式を再現します。
+ローカルサイトで原文と方式を選びます。6・9・19・37・48文字と、106文字の例を分けた
+先頭100文字・末尾6文字を個別に試せます。既定の v2 は日本語を圧縮し、v1 は従来方式を再現します。
+実験用の v3 は v2 のまま候補の重み付け温度だけを変更します。長い例は上限に達する場合があります。
 初回は起動時に Python 環境を準備し、ボタンを押すと不足するモデルと推論環境を取得します（最大約6.5 GB、Python 環境を除く）。
 試験機は RTX 4060 Laptop 8 GB、メモリ16 GB です。終了は端末で Ctrl+C。
 モデルを使わず6例のビット数を比較するには `uv run --frozen python scripts/measure_chat_bits.py` を実行してください。
+実モデルでの[長文の試験結果](https://s.kinn-kinn.com/llm-steganography/#long-chat)も公開しています。
+モデルの準備後は `uv run --frozen python scripts/benchmark_qwen3_chat.py` で v2 と v3 を比較できます。
 
 [実モデルのチャット試験](docs/qwen3-chat.md) では、鎌倉への日帰り旅行を相談する
 友人の質問に対して、Qwen3 が出す次トークン候補から返信を組み立てます。

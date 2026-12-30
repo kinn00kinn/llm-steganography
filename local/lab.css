@@ -15,10 +15,9 @@ h1 { font-size: clamp(1.55rem, 5vw, 3.7rem); line-height: 1.2; letter-spacing: -
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend, h2 { font-size: 1.25rem; font-weight: bold; padding: 0; margin: 0; }
 label { margin-top: .65rem; border: 1px solid #aab6b2; padding: .85rem .7rem; border-radius: .8rem; cursor: pointer; }
-label:has(input:checked) { background: #e6faed; border-color: #166640; }
-select { color: inherit; font: inherit; border: 0; background: transparent; cursor: pointer; }
-label small { margin-left: auto; white-space: nowrap; }
-input { accent-color: #166640; margin: 0; }
+select { color: inherit; font: inherit; min-width: 0; max-width: 72%; border: 0; background: transparent; cursor: pointer; }
+#original { background: #e6faed; padding: .75rem; border-radius: .7rem; }
+#condition { color: #51615b; font-size: .9rem; }
 button { width: 100%; color: white; background: #121916; font: inherit; font-weight: bold; border: 0; border-radius: 12px; padding: .85rem; cursor: pointer; }
 button:hover { background: #185333; }
 button:disabled { opacity: .55; cursor: wait; }

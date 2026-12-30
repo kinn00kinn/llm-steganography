@@ -17,13 +17,14 @@
       <section class="panel controls">
         <fieldset id="settings" disabled>
           <legend>埋め込む文を選ぶ</legend>
-          <label><input type="radio" name="sample" value="6" checked>ゴイゴイスー<small>6文字</small></label>
-          <label><input type="radio" name="sample" value="9">スーを差し上げます<small>9文字</small></label>
-          <label><input type="radio" name="sample" value="19">なんで俺がこんな暗号を解かなあかんねん<small>19文字</small></label>
-          <label>符号化方式<select id="version">
+          <label>原文<select id="sample" aria-describedby="original"></select></label>
+          <p id="original"></p>
+          <label>実験条件<select id="version">
             <option value="v2">v2　日本語を圧縮</option>
+            <option value="v3">v3　候補の重みを調整</option>
             <option value="v1">v1　従来版</option>
           </select></label>
+          <p id="condition"></p>
           <p id="assets"></p>
           <button id="run" type="button">準備中</button>
         </fieldset>
@@ -37,7 +38,7 @@
         <details>
           <summary>実行条件とデータの扱い</summary>
           <p>huihui_ai/qwen3-abliterated:8b-v2-q4_K_M と Ollama 0.30.11 の llama-server を使用します。初回は必要なファイルを取得します。モデルは安全性の調整を弱めた派生版で、不適切な表現が出ることがあります。</p>
-          <p>固定した質問と直近3往復を使います。鍵は毎回作り直し、実験後に保存しません。メッセージアプリへの送信はありません。</p>
+          <p>固定した質問と直近3往復を使います。最大36通、1通64字までです。新潟の例は106文字のため、先頭100文字と末尾6文字を独立に試します。鍵は毎回作り直し、実験後に保存しません。メッセージアプリへの送信はありません。</p>
           <p>目標は自分の送信文の合計400〜500字です。モデルの出力には不自然な表現が残ることがあり、毎回同じ会話にはなりません。</p>
         </details>
       </section>

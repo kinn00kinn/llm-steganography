@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unicodedata
+from dataclasses import replace
 
 import pytest
 
@@ -8,7 +9,7 @@ from lsteg.model.ollama_api import OllamaLogprobResponse, OllamaRequestMetrics, 
 from lsteg.payload import generate_master_key
 from lsteg.steg.compact_cover import InvalidCoverError
 from lsteg.steg.ollama_direct import OllamaDirectCapacityError
-from lsteg.steg.qwen3_chat import INCOMING, decode_chat, encode_chat
+from lsteg.steg.qwen3_chat import DENSE_PROFILE, INCOMING, WIDE_PROFILE, decode_chat, encode_chat
 
 
 class ScriptedModel:
@@ -71,3 +72,40 @@ def test_order_loss_boundaries_and_tail_are_checked(dense: bool) -> None:
 def test_unterminated_reply_stops_generation() -> None:
     with pytest.raises(OllamaDirectCapacityError):
         encode_chat(ScriptedModel(endless=True), "テスト", generate_master_key())
+
+
+class SkewedModel(ScriptedModel):
+    def next_token_candidates(self, raw_prompt: str, **options: object) -> OllamaLogprobResponse:
+        response = super().next_token_candidates(raw_prompt, **options)
+        return replace(
+            response,
+            candidates=tuple(
+                replace(c, logprob=-1.0 - i * 0.2) for i, c in enumerate(response.candidates)
+            ),
+        )
+
+
+def test_v3_replays_skewed_candidates_and_checks_tail() -> None:
+    assert WIDE_PROFILE == replace(
+        DENSE_PROFILE,
+        revision="qwen3-kamakura-chat-v3",
+        config=replace(DENSE_PROFILE.config, temperature=1.6),
+    )
+    key = generate_master_key()
+    text = "来週はみんなで出かけよう" * 3
+    counts: list[tuple[int, int]] = []
+    messages = encode_chat(
+        SkewedModel(), text, key, wide=True, on_bits=lambda n, total: counts.append((n, total))
+    )
+    done, target = counts[-1]
+    assert done == target and target > 0
+    assert all(limit == target and 0 <= n <= limit for n, limit in counts)
+    assert counts == sorted(counts)
+    assert decode_chat(SkewedModel(), messages, key, wide=True) == text
+    with pytest.raises(InvalidCoverError):
+        decode_chat(SkewedModel(), messages, key, dense=True)
+    with pytest.raises(InvalidCoverError):
+        decode_chat(SkewedModel(), messages, generate_master_key(), wide=True)
+    for broken in (messages[:-1], messages[::-1], (*messages, "追加。")):
+        with pytest.raises(InvalidCoverError):
+            decode_chat(SkewedModel(), broken, key, wide=True)
