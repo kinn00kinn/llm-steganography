@@ -1,0 +1,44 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.65 "Yu Gothic UI", Meiryo, sans-serif; color: #121916; }
+header, main { padding: 1rem max(5vw, (100vw - 1100px) / 2); }
+header, .heading, label, dl div { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+header, .heading { border-bottom: 2px solid; }
+header span { color: white; background: #111; border-radius: 50%; padding: .5rem; margin-right: .4rem; }
+header small { color: #206144; font-weight: bold; }
+small, .eyebrow, footer, .note, dt { color: #51615b; }
+.eyebrow { font-size: .85rem; font-weight: 750; letter-spacing: .08em; margin-bottom: .35rem; }
+h1 { font-size: clamp(1.55rem, 5vw, 3.7rem); line-height: 1.2; letter-spacing: -.05em; margin: 0; }
+.lead { max-width: 46rem; }
+.grid { display: grid; grid-template-columns: 42% 1fr; align-items: start; gap: 1.4rem; margin-top: 2rem; }
+.panel { min-width: 0; overflow: hidden; border: 2px solid; border-radius: 18px; }
+.controls { padding: clamp(1rem, 2.5vw, 1.8rem); box-shadow: 4px 4px 0; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend, h2 { font-size: 1.25rem; font-weight: bold; padding: 0; margin: 0; }
+label { margin-top: .65rem; border: 1px solid #aab6b2; padding: .85rem .7rem; border-radius: .8rem; cursor: pointer; }
+label:has(input:checked) { background: #e6faed; border-color: #166640; }
+select { color: inherit; font: inherit; border: 0; background: transparent; cursor: pointer; }
+label small { margin-left: auto; white-space: nowrap; }
+input { accent-color: #166640; margin: 0; }
+button { width: 100%; color: white; background: #121916; font: inherit; font-weight: bold; border: 0; border-radius: 12px; padding: .85rem; cursor: pointer; }
+button:hover { background: #185333; }
+button:disabled { opacity: .55; cursor: wait; }
+:focus-visible { outline: 3px solid #16804d; outline-offset: 2px; }
+#assets, details, footer, #checks { font-size: .88rem; overflow-wrap: anywhere; }
+#progress { background: #eff4f1; border-left: 4px solid; padding: .7rem; }
+#progress.error { background: #fff1e7; color: #772612; }
+#progress.success { background: #d8f6e3; color: #124b2e; }
+dl div { font-size: .94rem; padding-block: .3rem; border-bottom: 1px solid #eee; }
+dd { margin: 0; font-weight: bold; }
+summary { cursor: pointer; font-weight: 700; }
+.heading { padding: .9rem 1.25rem; }
+#thread { background: #eaf0f4; overflow-y: auto; height: clamp(24rem, 59vh, 46rem); padding: 1rem; }
+#thread p { width: fit-content; max-width: 84%; padding: .62rem .95rem; margin: 0 0 .85rem; }
+.incoming { background: white; border-radius: 4px 18px 18px; }
+.outgoing { background: #baf3c6; margin-left: auto !important; border-radius: 18px 4px 18px 18px; }
+#thread .note { margin: 3rem auto; text-align: center; font-size: .9rem; }
+footer { margin-block: 2rem; }
+@media (max-width: 780px) {
+  .grid { grid-template-columns: 1fr; }
+  header { flex-wrap: wrap; font-size: .88rem; }
+  label { font-size: .93rem; }
+}

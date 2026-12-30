@@ -1,6 +1,6 @@
 """Compact authenticated text payload for quality-first steganography experiments.
 
-Version 2 removes the duplicated 10-byte text header and 10-byte secure header
+Compact framing removes the duplicated 10-byte text header and 10-byte secure header
 used by the conservative Phase-2 framing.  It keeps an authenticated, versioned
 2-byte metadata word, a random 96-bit nonce, and the standard 128-bit
 AES-GCM-SIV authentication tag.
@@ -18,11 +18,13 @@ from dataclasses import dataclass, field
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCMSIV
 
+from lsteg.payload.chat_text import choose_storage, restore_storage
 from lsteg.payload.codec import MAX_SECRET_UTF8_BYTES, normalize_secret
 from lsteg.payload.errors import AuthenticationError, MalformedPayloadError
 from lsteg.payload.keys import derive_keys, validate_master_key
 
 COMPACT_SECURE_VERSION = 1
+DENSE_SECURE_VERSION = 2
 COMPACT_NONCE_SIZE = 12
 COMPACT_TAG_SIZE = 16
 COMPACT_META_SIZE = 2
@@ -66,12 +68,20 @@ class EncodedCompactSecureTextPayload:
     metrics: CompactSecurePayloadMetrics
 
 
-def encode_compact_secure_text_payload(
-    secret_text: str,
-    master_key: bytes,
-) -> EncodedCompactSecureTextPayload:
-    """Normalize, optionally raw-DEFLATE, and encrypt a bounded text secret."""
-    normalized = normalize_secret(secret_text)
+def dense_frame_size(metadata: bytes) -> int:
+    """Read only a bounded provisional size. AEAD authenticates it later."""
+    word = int.from_bytes(metadata, "big")
+    stored = word & _DECODED_SIZE_MASK
+    if len(metadata) != 2 or word >> 12 != DENSE_SECURE_VERSION or stored > MAX_SECRET_UTF8_BYTES:
+        raise MalformedPayloadError("invalid dense metadata")
+    return COMPACT_FIXED_OVERHEAD + stored
+
+
+def _pack(normalized: str, dense: bool) -> tuple[bytes, bytes]:
+    if dense:
+        codec, body = choose_storage(normalized)
+        word = (DENSE_SECURE_VERSION << 12) | (codec << 9) | len(body)
+        return word.to_bytes(COMPACT_META_SIZE, "big"), body
     raw = normalized.encode("utf-8")
     compressed = _raw_deflate(raw)
     if len(compressed) < len(raw):
@@ -81,7 +91,24 @@ def encode_compact_secure_text_payload(
         compression = _COMPRESSION_RAW
         body = raw
 
-    metadata = _build_metadata(compression=compression, decoded_size=len(raw))
+    return _build_metadata(compression=compression, decoded_size=len(raw)), body
+
+
+def compact_frame_size(secret_text: str, *, dense: bool) -> int:
+    """Measure without creating a nonce, key, or ciphertext."""
+    return COMPACT_FIXED_OVERHEAD + len(_pack(normalize_secret(secret_text), dense)[1])
+
+
+def encode_compact_secure_text_payload(
+    secret_text: str,
+    master_key: bytes,
+    *,
+    dense: bool = False,
+) -> EncodedCompactSecureTextPayload:
+    """Normalize, select storage, and encrypt a bounded text secret."""
+    normalized = normalize_secret(secret_text)
+    raw = normalized.encode("utf-8")
+    metadata, body = _pack(normalized, dense)
     nonce = os.urandom(COMPACT_NONCE_SIZE)
     key = derive_keys(validate_master_key(master_key)).encryption
     ciphertext = AESGCMSIV(key).encrypt(nonce, body, metadata)
@@ -94,12 +121,14 @@ def encode_compact_secure_text_payload(
             raw_bytes=len(raw),
             stored_bytes=len(body),
             frame_bytes=len(frame),
-            compressed=compression == _COMPRESSION_DEFLATE,
+            compressed=len(body) < len(raw),
         ),
     )
 
 
-def decode_compact_secure_text_payload(frame: bytes, master_key: bytes) -> str:
+def decode_compact_secure_text_payload(
+    frame: bytes, master_key: bytes, *, dense: bool = False
+) -> str:
     """Authenticate and decode a compact secure text payload."""
     if not isinstance(frame, bytes):
         raise TypeError("frame must be bytes")
@@ -107,9 +136,13 @@ def decode_compact_secure_text_payload(frame: bytes, master_key: bytes) -> str:
         raise MalformedPayloadError("compact secure payload frame is truncated")
 
     metadata = frame[:COMPACT_META_SIZE]
-    version, compression, decoded_size = _parse_metadata(metadata)
-    if version != COMPACT_SECURE_VERSION:
-        raise MalformedPayloadError(f"unsupported compact payload version: {version}")
+    if dense:
+        if dense_frame_size(metadata) != len(frame):
+            raise MalformedPayloadError("dense frame length mismatch")
+    else:
+        version, compression, decoded_size = _parse_metadata(metadata)
+        if version != COMPACT_SECURE_VERSION:
+            raise MalformedPayloadError(f"unsupported compact payload version: {version}")
 
     nonce_start = COMPACT_META_SIZE
     ciphertext_start = nonce_start + COMPACT_NONCE_SIZE
@@ -124,6 +157,11 @@ def decode_compact_secure_text_payload(frame: bytes, master_key: bytes) -> str:
     except InvalidTag as error:
         raise AuthenticationError("compact secure payload authentication failed") from error
 
+    if dense:
+        text = restore_storage((int.from_bytes(metadata, "big") >> 9) & 7, body)
+        if normalize_secret(text) != text:
+            raise MalformedPayloadError("dense payload text is not canonical NFC")
+        return text
     if compression == _COMPRESSION_RAW:
         raw = body
         if len(raw) != decoded_size:

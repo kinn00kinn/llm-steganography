@@ -11,7 +11,63 @@
 両者は暗号形式も異なり相互復号できない。公開サイトの実モデル欄は実行記録であり、
 Web 閲覧時の LLM 推論はない。
 
-## 再実行
+## ローカルサイトを起動する
+
+Windows x64、[Git](https://git-scm.com/downloads/win)、初回のネット接続を用意する。
+試験機は RTX 4060 Laptop 8 GB、メモリ16 GB。空き容量は12 GB以上を推奨。
+
+```powershell
+git clone https://github.com/kinn00kinn/llm-steganography.git
+Set-Location llm-steganography
+.\start-chat.cmd
+```
+
+1. [起動ファイル](../start-chat.cmd) は [uv 0.11.32](https://github.com/astral-sh/uv/releases/tag/0.11.32) が
+   なければ配布 ZIP の SHA-256 を確認して取得する。Python 3.12.10 と uv.lock の依存を用意し、
+   [local_chat.py](../scripts/local_chat.py) が 127.0.0.1 の空きポートで待ち受ける。
+   ブラウザが開かなければ端末に出た URL を開く。自動で開かない設定は `.\start-chat.cmd --no-browser`。
+2. 原文と v2（初期値）か v1 を選ぶ。実行ボタンを押すと不足分だけを取得する。
+   [モデル](https://ollama.com/huihui_ai/qwen3-abliterated:8b-v2-q4_K_M) は
+   `huihui_ai/qwen3-abliterated:8b-v2-q4_K_M` の GGUF 約5.0 GB。
+   安全性の調整を弱めた派生版のため、不適切な表現が出ることがある。
+   [Ollama 0.30.11](https://github.com/ollama/ollama/releases/tag/v0.30.11) の Windows amd64 ZIP は約1.5 GB。
+   常駐サービスの起動は不要。既存の対応するユーザー別インストールとモデル保存先
+   （`OLLAMA_MODELS` または `$HOME\.ollama\models`）を優先する。
+   Ollama があれば事前に `ollama pull huihui_ai/qwen3-abliterated:8b-v2-q4_K_M` でも取得できる。
+   タグが更新されていた場合も [固定した SHA-256](../src/lsteg/local/assets.py) のファイルを使う。
+3. 自動取得したファイルは `artifacts/chat/` に保存する。失敗時は接続・容量・GPU の空きを確認し、
+   再試行する。取得済みの GGUF は起動のたびに照合する。実験結果はメモリ内だけに保持する。
+   次回は `start-chat.cmd` をダブルクリック。終了は端末で Ctrl+C。進行中の処理があれば終了を待つ。
+
+## 圧縮と計測
+
+`qwen3-kamakura-chat-v2` は v1 のモデル、質問、候補の絞り込み、Range Coding を維持する。
+変更範囲は暗号化前の表現と長さの持ち方。両端で同じ版を指定する。旧形式への自動切替は行わない。
+
+- NFC 後の原文を UTF-8、UTF-16LE、Shift_JIS、[かなを1バイト化した形式](../src/lsteg/payload/chat_text.py)
+  の順に変換する。最後の形式ではかなと一部の記号に Shift_JIS の先頭バイト以外を割り当て、
+  元の1バイト文字には FF を前置する。元に戻せた候補だけを使用する。各形式で無圧縮と
+  raw DEFLATE（レベル9）を比較し、最短、同長なら小さい方式番号を採用する。例文辞書は使わない。
+- 先頭2バイトはビッグエンディアンで上位から版4ビット（2）、方式3ビット（上位2ビットが文字表現、
+  下位1ビットが DEFLATE）、格納長9ビット（最大400バイト）。この2バイトを追加認証データに使い、
+  外側の2バイト長を省く。認証前の長さは読み出し量の制限にのみ用いる。展開は認証後、最大400バイト。
+  HKDF による用途分離、AES-GCM-SIV、ランダムな12バイト nonce、16バイトのタグは従来通り。
+  観測できる文量は原文の長さや圧縮しやすさに依存する。検出されにくさは測定していない。
+
+`uv run --frozen python scripts/measure_chat_bits.py` は全6例で両形式を実際に暗号化、復号し、
+原文一致とビット数を確認する。LLM の推論と会話への埋め込みはこの集計に含まない。
+指定100の例は実際には106文字なので、100文字と6文字を別々に暗号化した合計。
+
+| 指定 | 実文字数 | v1 ビット | v2 ビット | 削減率 |
+|---:|---:|---:|---:|---:|
+| 6 | 6 | 376 | 288 | 23.4% |
+| 9 | 9 | 472 | 328 | 30.5% |
+| 19 | 19 | 672 | 424 | 36.9% |
+| 39 | 37 | 1024 | 600 | 41.4% |
+| 50 | 48 | 1072 | 656 | 38.8% |
+| 100 | 106 | 1976 | 1336 | 32.4% |
+
+## CLI から再実行
 
 [既存のローカル実験](qwen3-pilot.md) と同じ重み、トークナイザー、実行ファイルを用意する。
 Python 3.12.10 と uv.lock を使用する。以下は Windows PowerShell での実行例。
@@ -22,9 +78,12 @@ $server = "$env:LOCALAPPDATA\Programs\Ollama\lib\ollama\llama-server.exe"
 $model = "$HOME\.ollama\models\blobs\sha256-6da140c19a3625dc4e98e57a2d87cab5b5613854402f1f389def4540037541ab"
 uv run python scripts/probe_qwen3_chat.py --server $server --model $model --sample 6 --negative
 uv run python scripts/probe_qwen3_chat.py --server $server --model $model --sample 9 --negative
+uv run python scripts/probe_qwen3_chat.py --server $server --model $model --sample 19 --negative --dense
 ```
 
-1. 送信側で256ビットの一時鍵を生成し、指定した固定文を一度だけ暗号化する。
+CLI の既定は v1。`--dense` で v2 を指定する。ローカルサイトでは常に `--negative` 相当を実行する。
+
+1. 送信側で256ビットの一時鍵を生成し、指定した固定文を一度だけ暗号化する。v1 では
    「ゴイゴイスー」は UTF-8 の18バイトから raw DEFLATE で15バイトに縮む。
    compact 形式の固定費30バイト、長さ2バイトを加えて計376ビット。
    「スーを差し上げます」は圧縮せず27バイトのまま同じ固定費を加え、計472ビット。
@@ -52,7 +111,25 @@ uv run python scripts/probe_qwen3_chat.py --server $server --model $model --samp
   このプロファイルでは受信側でも同じ補完を行い、残りの本文が一致しなければ拒否する。
   文末の再計算は全文に対する暗号学的な認証を保証しない。随筆等の従来の挙動は維持する。
 
-## 2026年12月30日（日本時間）の記録
+## ローカルサイトでの全5試行（2026年12月30日、日本時間）
+
+既存のモデルと実行ファイルを検出した環境で、起動ファイルからローカルサーバーを起動。
+Chromium で原文と方式を選択し、毎回新しい鍵で実行した。送受信の時間はモデル読込を含む。
+各成功例で別鍵、最後の1通の欠落、先頭2通の交換を拒否した。失敗例は途中の結果を表示しない。
+
+| 版 | 原文の文字数 | 通数 | 送信字数 | 要求数（送信／受信） | 送信秒 | 受信秒（拒否試験含む） |
+|---|---:|---:|---:|---:|---:|---:|
+| v2 | 6 | 22 | 324 | 695／695 | 38.50 | 50.59 |
+| v2 | 9 | 18 | 358 | 646／646 | 30.80 | 48.50 |
+| v2 | 19 | 22 | 466 | 882／882 | 37.77 | 63.67 |
+| v1 | 19 | 会話上限 | — | — | — | — |
+| v2 | 19 | 23 | 477 | 933／933 | 38.06 | 66.37 |
+
+19文字の v2 の2回は目標の400〜500字に収まった。6文字の試行では待ち合わせ場所を聞かれて
+具体的な場所を答えない返信もあった。会話の自然さと成功率を評価するには試行数が不足している。
+37文字以上の例はビット数と暗号化の往復のみ確認し、実モデルでの送受信は未検証。
+
+## v1 の初回記録（2026年12月30日、日本時間）
 
 RTX 4060 Laptop GPU 8 GB、Qwen3 派生 8B Q4_K_M、llama-server 51eae8cfc。
 下表は上記の最終条件で実施した全3件。毎回新しい鍵を使った。

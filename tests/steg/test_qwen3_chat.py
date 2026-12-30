@@ -29,12 +29,15 @@ class ScriptedModel:
 
 
 @pytest.mark.parametrize("secret", ["ゴイゴイスー", "e\u0301です", ""])
-def test_conversation_round_trip_and_context_replay(secret: str) -> None:
+@pytest.mark.parametrize("dense", [False, True])
+def test_conversation_round_trip_and_context_replay(secret: str, dense: bool) -> None:
     key = generate_master_key()
     sender, receiver = ScriptedModel(), ScriptedModel()
-    messages = encode_chat(sender, secret, key)
+    messages = encode_chat(sender, secret, key, dense=dense)
     assert len(messages) > 4 and all(len(m) == 10 for m in messages)
-    assert decode_chat(receiver, messages, key) == unicodedata.normalize("NFC", secret)
+    assert decode_chat(receiver, messages, key, dense=dense) == unicodedata.normalize("NFC", secret)
+    with pytest.raises(InvalidCoverError):
+        decode_chat(ScriptedModel(), messages, key, dense=not dense)
     assert sender.prompts == receiver.prompts
     assert INCOMING[0] in sender.prompts[0]
     assert INCOMING[1] not in sender.prompts[0]
@@ -44,9 +47,10 @@ def test_conversation_round_trip_and_context_replay(secret: str) -> None:
         assert all(secret not in prompt for prompt in sender.prompts)
 
 
-def test_order_loss_boundaries_and_tail_are_checked() -> None:
+@pytest.mark.parametrize("dense", [False, True])
+def test_order_loss_boundaries_and_tail_are_checked(dense: bool) -> None:
     key = generate_master_key()
-    messages = encode_chat(ScriptedModel(), "テスト", key)
+    messages = encode_chat(ScriptedModel(), "テスト", key, dense=dense)
     altered_end = messages[-1][:-2] + "ん。"
     for bad in (
         (),
@@ -59,9 +63,9 @@ def test_order_loss_boundaries_and_tail_are_checked() -> None:
         (*messages[:-1], altered_end),
     ):
         with pytest.raises(InvalidCoverError):
-            decode_chat(ScriptedModel(), bad, key)
+            decode_chat(ScriptedModel(), bad, key, dense=dense)
     with pytest.raises(InvalidCoverError):
-        decode_chat(ScriptedModel(), messages, generate_master_key())
+        decode_chat(ScriptedModel(), messages, generate_master_key(), dense=dense)
 
 
 def test_unterminated_reply_stops_generation() -> None:

@@ -27,6 +27,19 @@ Phase 6/7 の先行試作では、Qwen3 8B のローカル環境で暗号文の�
 
 ## Qwen3 8B で試す
 
+Windows x64 と Git があれば、PowerShell から起動できます。
+
+```powershell
+git clone https://github.com/kinn00kinn/llm-steganography.git
+Set-Location llm-steganography
+.\start-chat.cmd
+```
+
+ローカルサイトで6・9・19文字の例と方式を選びます。v2 は日本語を圧縮し、v1 は従来方式を再現します。
+初回は起動時に Python 環境を準備し、ボタンを押すと不足するモデルと推論環境を取得します（最大約6.5 GB、Python 環境を除く）。
+試験機は RTX 4060 Laptop 8 GB、メモリ16 GB です。終了は端末で Ctrl+C。
+モデルを使わず6例のビット数を比較するには `uv run --frozen python scripts/measure_chat_bits.py` を実行してください。
+
 [実モデルのチャット試験](docs/qwen3-chat.md) では、鎌倉への日帰り旅行を相談する
 友人の質問に対して、Qwen3 が出す次トークン候補から返信を組み立てます。
 `scripts/probe_qwen3_chat.py` は公開用の固定文を使い、モデルと Python プロセスを

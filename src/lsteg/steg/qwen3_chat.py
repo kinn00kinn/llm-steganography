@@ -69,6 +69,7 @@ PROFILE = CoverProfile(
     OllamaDirectConfig(temperature=1.21, top_p=0.99, num_ctx=CONTEXT),
     verify_tail=True,
 )
+DENSE_PROFILE = replace(PROFILE, revision="qwen3-kamakura-chat-v2", dense=True)
 _SYSTEM = (
     "あなたは日本の大学生。仲のいい友達と二人で土曜に鎌倉に遊びに行く相談をしている。"
     "友達の質問に、自分の希望とその理由を合わせた20文字程度の一文で答えて。"
@@ -128,9 +129,13 @@ def _validate(messages: tuple[str, ...]) -> None:
             raise InvalidCoverError
 
 
-def encode_chat(source: OllamaCandidateSource, message: str, master_key: bytes) -> tuple[str, ...]:
+def encode_chat(
+    source: OllamaCandidateSource, message: str, master_key: bytes, *, dense: bool = False
+) -> tuple[str, ...]:
     """Build a candidate with the shared incoming script. Verify before release."""
-    data = encode_cover(_ChatSource(source), PROFILE, message, master_key)
+    data = encode_cover(
+        _ChatSource(source), DENSE_PROFILE if dense else PROFILE, message, master_key
+    )
     messages = tuple(_BOUNDARY.split(canonical_cover(data))[:-1])
     _validate(messages)
     if "".join(messages).encode() != data:
@@ -138,7 +143,18 @@ def encode_chat(source: OllamaCandidateSource, message: str, master_key: bytes) 
     return messages
 
 
-def decode_chat(source: OllamaCandidateSource, messages: tuple[str, ...], master_key: bytes) -> str:
+def decode_chat(
+    source: OllamaCandidateSource,
+    messages: tuple[str, ...],
+    master_key: bytes,
+    *,
+    dense: bool = False,
+) -> str:
     """Reconstruct each turn from the ordered outgoing messages and pinned script."""
     _validate(messages)
-    return decode_cover(_ChatSource(source), PROFILE, "".join(messages).encode(), master_key)
+    return decode_cover(
+        _ChatSource(source),
+        DENSE_PROFILE if dense else PROFILE,
+        "".join(messages).encode(),
+        master_key,
+    )
