@@ -204,6 +204,7 @@ def hide_bytes_ollama(
     max_steps: int = 900,
     tail_steps: int = 24,
     tail_seed: int = DEFAULT_TAIL_SEED,
+    on_bits: Callable[[int, int], None] | None = None,
 ) -> OllamaDirectCover:
     if not isinstance(payload, bytes):
         raise TypeError("payload must be bytes")
@@ -249,6 +250,8 @@ def hide_bytes_ollama(
         chosen = candidates[symbol]
         mirror.encode(table, symbol)
         continuation.extend(chosen)
+        if on_bits is not None:
+            on_bits(min(mirror.settled_bit_length, target_bits), target_bits)
         if mirror.settled_bit_length >= target_bits:
             if mirror.settled_bits().data[: len(payload)] != payload:
                 raise RuntimeError("Range Coder payload-prefix invariant failed")

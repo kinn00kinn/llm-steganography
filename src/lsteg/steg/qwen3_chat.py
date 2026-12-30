@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from lsteg.model.ollama_api import OllamaLogprobResponse
@@ -70,6 +71,20 @@ PROFILE = CoverProfile(
     verify_tail=True,
 )
 DENSE_PROFILE = replace(PROFILE, revision="qwen3-kamakura-chat-v2", dense=True)
+WIDE_PROFILE = replace(
+    DENSE_PROFILE,
+    revision="qwen3-kamakura-chat-v3",
+    config=replace(DENSE_PROFILE.config, temperature=1.60),
+)
+
+
+def chat_profile(*, dense: bool, wide: bool) -> CoverProfile:
+    """V3 keeps the v2 frame. Only the candidate weighting temperature changes."""
+    if wide:
+        return WIDE_PROFILE
+    return DENSE_PROFILE if dense else PROFILE
+
+
 _SYSTEM = (
     "あなたは日本の大学生。仲のいい友達と二人で土曜に鎌倉に遊びに行く相談をしている。"
     "友達の質問に、自分の希望とその理由を合わせた20文字程度の一文で答えて。"
@@ -130,11 +145,21 @@ def _validate(messages: tuple[str, ...]) -> None:
 
 
 def encode_chat(
-    source: OllamaCandidateSource, message: str, master_key: bytes, *, dense: bool = False
+    source: OllamaCandidateSource,
+    message: str,
+    master_key: bytes,
+    *,
+    dense: bool = False,
+    wide: bool = False,
+    on_bits: Callable[[int, int], None] | None = None,
 ) -> tuple[str, ...]:
     """Build a candidate with the shared incoming script. Verify before release."""
     data = encode_cover(
-        _ChatSource(source), DENSE_PROFILE if dense else PROFILE, message, master_key
+        _ChatSource(source),
+        chat_profile(dense=dense, wide=wide),
+        message,
+        master_key,
+        on_bits=on_bits,
     )
     messages = tuple(_BOUNDARY.split(canonical_cover(data))[:-1])
     _validate(messages)
@@ -149,12 +174,13 @@ def decode_chat(
     master_key: bytes,
     *,
     dense: bool = False,
+    wide: bool = False,
 ) -> str:
     """Reconstruct each turn from the ordered outgoing messages and pinned script."""
     _validate(messages)
     return decode_cover(
         _ChatSource(source),
-        DENSE_PROFILE if dense else PROFILE,
+        chat_profile(dense=dense, wide=wide),
         "".join(messages).encode(),
         master_key,
     )

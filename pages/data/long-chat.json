@@ -1,0 +1,70 @@
+[
+  {
+    "profile": "qwen3-kamakura-chat-v2",
+    "sample": "37",
+    "bits": 600,
+    "status": "capacity",
+    "seconds": 40.8
+  },
+  {
+    "profile": "qwen3-kamakura-chat-v2",
+    "sample": "48",
+    "bits": 656,
+    "status": "capacity",
+    "seconds": 36.38
+  },
+  {
+    "profile": "qwen3-kamakura-chat-v2",
+    "sample": "100",
+    "bits": 1048,
+    "status": "capacity",
+    "seconds": 40.2
+  },
+  {
+    "profile": "qwen3-kamakura-chat-v2",
+    "sample": "tail",
+    "bits": 288,
+    "status": "verified",
+    "characters": 349,
+    "outgoing": 21,
+    "sender_seconds": 27.21,
+    "receiver_seconds": 44.05,
+    "rejection_checks": 3
+  },
+  {
+    "profile": "qwen3-kamakura-chat-v3",
+    "sample": "37",
+    "bits": 600,
+    "status": "verified",
+    "characters": 543,
+    "outgoing": 27,
+    "sender_seconds": 34.58,
+    "receiver_seconds": 59.9,
+    "rejection_checks": 3
+  },
+  {
+    "profile": "qwen3-kamakura-chat-v3",
+    "sample": "48",
+    "bits": 656,
+    "status": "capacity",
+    "seconds": 37.06
+  },
+  {
+    "profile": "qwen3-kamakura-chat-v3",
+    "sample": "100",
+    "bits": 1048,
+    "status": "capacity",
+    "seconds": 43.15
+  },
+  {
+    "profile": "qwen3-kamakura-chat-v3",
+    "sample": "tail",
+    "bits": 288,
+    "status": "verified",
+    "characters": 254,
+    "outgoing": 9,
+    "sender_seconds": 20.77,
+    "receiver_seconds": 31.54,
+    "rejection_checks": 3
+  }
+]

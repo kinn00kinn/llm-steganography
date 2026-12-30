@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from lsteg.payload import (
@@ -62,7 +63,12 @@ def canonical_cover(data: bytes) -> str:
 
 
 def encode_cover(
-    source: OllamaCandidateSource, profile: CoverProfile, message: str, master_key: bytes
+    source: OllamaCandidateSource,
+    profile: CoverProfile,
+    message: str,
+    master_key: bytes,
+    *,
+    on_bits: Callable[[int, int], None] | None = None,
 ) -> bytes:
     """Produce a candidate. Verify with a fresh source before releasing it."""
     frame = encode_compact_secure_text_payload(message, master_key, dense=profile.dense).frame
@@ -78,6 +84,7 @@ def encode_cover(
         config=profile.config,
         max_steps=950,
         tail_steps=_TAIL_STEPS,
+        on_bits=on_bits,
     )
     data = cover.text.encode("utf-8")
     if canonical_cover(data) != cover.text:

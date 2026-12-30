@@ -353,6 +353,39 @@ main {
   overflow-wrap: anywhere;
 }
 
+#long-chat table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: clamp(.82rem, 2vw, 1rem);
+  font-variant-numeric: tabular-nums;
+}
+
+#long-chat th, #long-chat td {
+  padding: .85rem .35rem;
+  border-bottom: 1px solid var(--soft-line);
+  text-align: center;
+}
+
+#long-chat thead {
+  background: var(--surface-muted);
+}
+
+#long-chat .verified {
+  background: var(--green);
+  color: var(--green-ink);
+  font-weight: 700;
+}
+
+#long-chat td span {
+  display: block;
+  font-size: .86em;
+  font-weight: 500;
+}
+
+#long-chat th:first-child { width: 20%; }
+#long-chat th:nth-child(2) { width: 17%; }
+
 .pilot-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

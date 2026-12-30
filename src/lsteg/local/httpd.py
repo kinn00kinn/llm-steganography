@@ -10,13 +10,14 @@ from pathlib import Path
 from typing import cast
 
 from lsteg.local.assets import AssetError, Assets
+from lsteg.local.samples import SAMPLES
 from lsteg.model.errors import ModelBackendError
 from lsteg.steg.compact_cover import InvalidCoverError
 from lsteg.steg.ollama_direct import OllamaDirectCapacityError, OllamaDirectDeterminismError
 
 type Progress = Callable[[str], None]
-type Experiment = Callable[[int, bool, Progress], dict[str, object]]
-_RUNS = {f"/run/v{v}/{size}": (size, v == 2) for v in (1, 2) for size in (6, 9, 19)}
+type Experiment = Callable[[str, str, Progress], dict[str, object]]
+_RUNS = {f"/run/{v}/{sample}": (sample, v) for v in ("v1", "v2", "v3") for sample in SAMPLES}
 
 
 class Lab:
@@ -28,8 +29,8 @@ class Lab:
         self.stage = ""
         self.error = ""
         self.result: dict[str, object] | None = None
-        self.sample = 6
-        self.dense = True
+        self.sample = "6"
+        self.version = "v2"
 
     def snapshot(self) -> dict[str, object]:
         with self.lock:
@@ -38,14 +39,14 @@ class Lab:
                 "stage": self.stage,
                 "error": self.error,
                 "sample": self.sample,
-                "dense": self.dense,
+                "version": self.version,
                 "result": self.result,
                 "downloads": [
                     {"name": item.name, "bytes": item.size} for item in self.assets.missing()
                 ],
             }
 
-    def start(self, sample: int, dense: bool) -> bool:
+    def start(self, sample: str, version: str) -> bool:
         with self.lock:
             if self.busy:
                 return False
@@ -54,7 +55,7 @@ class Lab:
             self.error = ""
             self.stage = "準備中"
             self.sample = sample
-            self.dense = dense
+            self.version = version
         threading.Thread(target=self._run, daemon=False).start()
         return True
 
@@ -67,11 +68,11 @@ class Lab:
         result = None
         try:
             self.assets.prepare(self._progress)
-            result = self.experiment(self.sample, self.dense, self._progress)
+            result = self.experiment(self.sample, self.version, self._progress)
         except AssetError as exc:
             error = str(exc)
         except OllamaDirectCapacityError:
-            error = "会話の上限内で埋め込みが完了しませんでした。再試行できます。"
+            error = "返信の長さ・通数・候補数の制限内で埋め込めませんでした。再試行できます。"
         except (InvalidCoverError, OllamaDirectDeterminismError):
             error = "復元を検証できませんでした。条件を確認して再試行してください。"
         except (ModelBackendError, OSError, ValueError):
@@ -90,6 +91,7 @@ class LocalServer(ThreadingHTTPServer):
     def __init__(self, lab: Lab, static: Path) -> None:
         self.lab = lab
         self.files = {
+            "/samples": ("application/json", json.dumps(SAMPLES).encode()),
             "/": ("text/html", (static / "index.html").read_bytes()),
             "/lab.css": ("text/css", (static / "lab.css").read_bytes()),
             "/lab.js": ("text/javascript", (static / "lab.js").read_bytes()),

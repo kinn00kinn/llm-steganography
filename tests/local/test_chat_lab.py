@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import re
 import threading
 import time
 import zipfile
@@ -14,6 +15,7 @@ import pytest
 from lsteg.local import assets
 from lsteg.local.assets import AssetError, Assets, Download
 from lsteg.local.httpd import Lab, LocalServer, Progress
+from lsteg.local.samples import SAMPLES
 from lsteg.steg.compact_cover import InvalidCoverError
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -71,12 +73,12 @@ def test_loopback_lab(tmp_path: Path) -> None:
     fake = tmp_path / "exists"
     fake.touch()
 
-    def experiment(size: int, dense: bool, progress: Progress) -> dict[str, object]:
+    def experiment(sample: str, version: str, progress: Progress) -> dict[str, object]:
         progress("checking")
         ready.set()
-        if not release.wait(5) or not dense:
+        if not release.wait(5) or version == "v1":
             raise InvalidCoverError("private detail")
-        return {"length": size}
+        return {"length": len(SAMPLES[sample]), "version": version}
 
     lab = Lab(Assets(tmp_path, fake, fake), experiment)
     with LocalServer(lab, ROOT / "local") as server:
@@ -106,6 +108,7 @@ def test_loopback_lab(tmp_path: Path) -> None:
             assert b"lab.js" in request("/", 200)
             request("/lab.js", 200)
             request("/lab.css", 200)
+            assert json.loads(request("/samples", 200)) == SAMPLES
             request("/../README.md", 404)
             request("/state", 403, Host="foreign.test")
             request("/run/v2/6", 403, "POST", Origin=server.url)
@@ -117,7 +120,15 @@ def test_loopback_lab(tmp_path: Path) -> None:
             assert json.loads(request("/state", 200))["stage"] == "checking"
             release.set()
             finish()
-            assert json.loads(request("/state", 200))["result"] == {"length": 19}
+            assert json.loads(request("/state", 200))["result"] == {"length": 19, "version": "v2"}
+            request("/run/v3/106", 404, "POST", **headers)
+            request("/run/v4/37", 404, "POST", **headers)
+            for key in ("37", "48", "100", "tail"):
+                request(f"/run/v3/{key}", 202, "POST", **headers)
+                finish()
+                state = json.loads(request("/state", 200))
+                assert state["sample"] == key and state["version"] == "v3"
+                assert state["result"] == {"length": len(SAMPLES[key]), "version": "v3"}
             request("/run/v1/9", 202, "POST", **headers)
             finish()
             state = json.loads(request("/state", 200))
@@ -136,3 +147,10 @@ def test_site_links_to_launcher_and_pinned_assets() -> None:
     assert "start-chat.cmd" in site and "scripts/local_chat.py" in launcher
     assert assets.MODEL_TAG in site and assets.RUNTIME.name in site
     assert "--frozen" in launcher and "Get-FileHash" in launcher
+
+
+def test_local_examples_match_public_texts_without_truncation() -> None:
+    script = (ROOT / "pages/chat.js").read_text(encoding="utf-8")
+    examples = re.findall(r'\{ label: \d+, text: "([^"]+)" \}', script)
+    assert [*list(SAMPLES.values())[:5], SAMPLES["100"] + SAMPLES["tail"]] == examples
+    assert [len(text) for text in SAMPLES.values()] == [6, 9, 19, 37, 48, 100, 6]

@@ -6,10 +6,11 @@ import argparse
 import webbrowser
 from pathlib import Path
 
-from probe_qwen3_chat import SAMPLES, run_probe
+from probe_qwen3_chat import run_probe
 
 from lsteg.local.assets import Assets
 from lsteg.local.httpd import Lab, LocalServer, Progress
+from lsteg.local.samples import SAMPLES
 from lsteg.steg.qwen3_chat import INCOMING
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,9 +22,15 @@ def main() -> None:
     args = parser.parse_args()
     assets = Assets.discover(ROOT / "artifacts/chat")
 
-    def experiment(size: int, dense: bool, progress: Progress) -> dict[str, object]:
+    def experiment(sample: str, version: str, progress: Progress) -> dict[str, object]:
         metrics, messages, restored = run_probe(
-            assets.server, assets.model, True, SAMPLES[size], progress, dense=dense
+            assets.server,
+            assets.model,
+            True,
+            SAMPLES[sample],
+            progress,
+            dense=version == "v2",
+            wide=version == "v3",
         )
         return {
             "metrics": metrics,
