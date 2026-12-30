@@ -268,7 +268,8 @@ function renderComparison(comparison) {
   );
   container.replaceChildren(
     createElement("span", "status-pill research", "品質比較は未完了"),
-    createElement("h3", "", comparison.title),
+    createElement("h3", "", "会話全体を通した品質比較"),
+    createElement("p", "", "返信1通ごとの予備評価を実施しました。会話全体での検証は今後の課題です。"),
     createElement("p", "", comparison.reason),
     requirements,
   );
@@ -298,4 +299,20 @@ async function loadResults() {
   }
 }
 
+function revealFragment() {
+  const id = location.hash.slice(1);
+  if (id === "local-chat") {
+    location.replace("./model.html");
+    return;
+  }
+  const target = document.getElementById(id);
+  if (!target) return;
+  for (let parent = target.closest("details"); parent; parent = parent.parentElement.closest("details")) {
+    parent.open = true;
+  }
+  target.scrollIntoView();
+}
+
+window.addEventListener("hashchange", revealFragment);
+revealFragment();
 loadResults();

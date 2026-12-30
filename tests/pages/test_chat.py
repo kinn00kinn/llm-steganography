@@ -143,9 +143,12 @@ def test_extended_example_authenticates_both_parts_in_python(node: str) -> None:
             """
             import fs from 'node:fs';
             import {loadModel, lengthSamples, encodeExample} from './pages/chat.js';
+            import {openingChoices} from './pages/chat-codec.js';
             const model = await loadModel(fs.readFileSync('pages/data/chat-v1.json'));
-            const sent = await encodeExample(lengthSamples.at(-1).text, fs.readFileSync(0), model);
-            process.stdout.write(JSON.stringify(sent));
+            const key = fs.readFileSync(0);
+            const sent = await encodeExample(lengthSamples.at(-1).text, key, model);
+            const opening = await openingChoices(key, model, "chat-v2");
+            process.stdout.write(JSON.stringify([sent, opening]));
             """,
         ],
         input=master,
@@ -154,7 +157,8 @@ def test_extended_example_authenticates_both_parts_in_python(node: str) -> None:
         check=True,
         timeout=30,
     )
-    messages = json.loads(result.stdout)
+    messages, opening = json.loads(result.stdout)
+    assert opening == slots[0]
     assert len(messages) == 189
     symbols = []
     for i, text in enumerate(messages):

@@ -4,6 +4,8 @@
 
 [ブラウザで会話デモを試す](https://s.kinn-kinn.com/llm-steganography/#chat) ・ [研究の進捗](https://s.kinn-kinn.com/llm-steganography/#phases)
 
+[実モデルを動かす](https://s.kinn-kinn.com/llm-steganography/model.html) ・ [条件名を伏せて採点](https://s.kinn-kinn.com/llm-steganography/review.html) ・ [日本語の評価方法と再現手順](docs/reply-study.md)
+
 日本語のチャットで、自分が送る複数の短文に一つの秘密文を埋め込み、共有鍵で完全に復元する研究です。
 400〜500字は自分の送信本文の合計で、相手の返信は含みません。
 

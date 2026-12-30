@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="日本語のチャットに短い言葉を埋め込み、復元する実験。ブラウザで試せる会話デモと、ローカルLLMの研究結果を公開しています。"
+    >
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    >
+    <title>llm-steganography — 会話とサイトをレビューする</title>
+    <link rel="stylesheet" href="./pages/site.css?v=5112205fbf25">
+    <script type="module" src="./pages/review.js?v=af61a3c00f60"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">本文へ移動</a>
+
+    <header class="site-header">
+      <nav class="header-inner" aria-label="メインナビゲーション">
+        <a class="brand" href="./" aria-label="トップページへ">
+          <span class="brand-mark" aria-hidden="true">LS</span>
+          <span>llm-steganography</span>
+        </a>
+        <div class="header-links">
+          <a href="./#chat">会話デモ</a>
+          <a href="./#evaluation">自然さ</a>
+          <a href="./model.html">実モデル</a>
+          <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">
+            GitHub <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <section class="section" aria-labelledby="review-title">
+        <div class="section-heading">
+          <div><p class="kicker">日本語の会話 ／ 32問</p><h1 id="review-title">どの返事が自然？</h1></div>
+          <p>3通は同じ質問への別々の返事です。問題と返事の順番はランダムです。生成条件の名前は集計まで伏せますが、履歴から推測できる場合があります。公開例は採点後にご覧ください。点数と感想は送信されず、ページを閉じると失われます。</p>
+        </div>
+        <div class="tile pilot-checks">
+          <p id="progress" role="status" tabindex="-1">読み込み中です。JavaScript が必要です。</p>
+          <div id="task" hidden>
+            <div id="history"></div>
+            <h2 id="question"></h2>
+            <p>「自然さ」は日本語の言い回しや口調、「適切さ」は会話の流れに合い、質問に答えているかで判断してください。同じ点数でも構いません。</p>
+            <p>1 破綻している　2 大きな違和感　3 意味は通るが気になる　4 ほぼ問題なし　5 違和感なし</p>
+            <div id="answers"></div>
+            <div class="chat-actions">
+              <button id="previous" type="button">前へ</button>
+              <button id="next" type="button">次へ</button>
+              <button id="finish" type="button">ここまでを集計</button>
+            </div>
+            <p>1問の6項目をすべて選ぶと次に進めます。集計は回答済みの問題だけが対象で、集計後は点数を変更できません。</p>
+          </div>
+          <div id="summary"></div>
+        </div>
+        <div class="tile chat-ideas">
+          <label for="notes"><strong>サイトの説明への感想（任意）</strong></label>
+          <p><a href="./#how" target="_blank" rel="noopener">仕組みとデモを別タブで確認</a>し、説明に迷った箇所や改善案をお書きください。個人情報や秘密は書かないでください。</p>
+          <textarea id="notes" rows="4" maxlength="3000"></textarea>
+          <div class="chat-actions"><button type="button" id="save" disabled>手元に保存（JSON）</button></div>
+          <p>感想だけでも保存できます。採点結果を含めるには、先に「ここまでを集計」を押してください。</p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <span>公開用の架空サンプルのみを掲載しています。</span>
+        <div>
+          <a href="./pages/data/phase-results.json">結果JSON</a>
+          <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/SECURITY.md">Security</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

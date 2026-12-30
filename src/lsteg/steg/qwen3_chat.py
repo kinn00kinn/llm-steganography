@@ -150,6 +150,7 @@ def _prompt(prefix: str, system: str) -> str:
 class _ChatSource:
     backend: OllamaCandidateSource
     profile: CoverProfile = PROFILE
+    prompt_builder: Callable[[str], str] | None = None
 
     def next_token_candidates(
         self, raw_prompt: str, *, top_logprobs: int, num_ctx: int, keep_alive: str
@@ -158,7 +159,7 @@ class _ChatSource:
         brief = self.profile is BRIEF_PROFILE
         system = _FOCUSED_SYSTEM if focused else _BRIEF_SYSTEM if brief else _SYSTEM
         result = self.backend.next_token_candidates(
-            _prompt(raw_prompt, system),
+            self.prompt_builder(raw_prompt) if self.prompt_builder else _prompt(raw_prompt, system),
             top_logprobs=top_logprobs,
             num_ctx=num_ctx,
             keep_alive=keep_alive,

@@ -142,7 +142,9 @@ def test_loopback_lab(tmp_path: Path) -> None:
 
 
 def test_site_links_to_launcher_and_pinned_assets() -> None:
-    site = (ROOT / "index.html").read_text(encoding="utf-8")
+    home = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert 'href="./model.html"' in home
+    site = (ROOT / "model.html").read_text(encoding="utf-8")
     launcher = (ROOT / "start-chat.cmd").read_text(encoding="utf-8")
     assert "git clone https://github.com/kinn00kinn/llm-steganography.git" in site
     assert "start-chat.cmd" in site and "scripts/local_chat.py" in launcher
