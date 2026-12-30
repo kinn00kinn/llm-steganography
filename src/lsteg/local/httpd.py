@@ -14,10 +14,11 @@ from lsteg.local.samples import SAMPLES
 from lsteg.model.errors import ModelBackendError
 from lsteg.steg.compact_cover import InvalidCoverError
 from lsteg.steg.ollama_direct import OllamaDirectCapacityError, OllamaDirectDeterminismError
+from lsteg.steg.qwen3_chat import CHAT_PROFILES
 
 type Progress = Callable[[str], None]
 type Experiment = Callable[[str, str, Progress], dict[str, object]]
-_RUNS = {f"/run/{v}/{sample}": (sample, v) for v in ("v1", "v2", "v3") for sample in SAMPLES}
+_RUNS = {f"/run/{v}/{sample}": (sample, v) for v in CHAT_PROFILES for sample in SAMPLES}
 
 
 class Lab:
@@ -73,6 +74,8 @@ class Lab:
             error = str(exc)
         except OllamaDirectCapacityError:
             error = "返信の長さ・通数・候補数の制限内で埋め込めませんでした。再試行できます。"
+            if self.stage.endswith("ビット確定"):
+                error = f"{self.stage}。{error}"
         except (InvalidCoverError, OllamaDirectDeterminismError):
             error = "復元を検証できませんでした。条件を確認して再試行してください。"
         except (ModelBackendError, OSError, ValueError):

@@ -29,8 +29,7 @@ def main() -> None:
             True,
             SAMPLES[sample],
             progress,
-            dense=version == "v2",
-            wide=version == "v3",
+            version=version,
         )
         return {
             "metrics": metrics,
