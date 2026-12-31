@@ -1,6 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0" || exit /b 1
+if not defined UV_CACHE_DIR set "UV_CACHE_DIR=%~dp0artifacts\uv-cache"
 echo Starting the Qwen3 chat lab...
 set "UV=uv"
 uv --version 2>nul | findstr /b /l /c:"uv 0.11.32 " >nul

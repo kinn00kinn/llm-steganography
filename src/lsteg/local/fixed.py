@@ -12,8 +12,8 @@ from lsteg.steg.fixed_chat import REVISION, decode_fixed, encode_fixed, phrasebo
 from lsteg.steg.qwen3_chat import ADAPTIVE_PROFILE, PROFILE
 
 
-def fixed_trial(path: Path, secret: str) -> dict[str, object]:
-    key = generate_master_key()
+def fixed_trial(path: Path, secret: str, *, master: bytes | None = None) -> dict[str, object]:
+    key = generate_master_key() if master is None else master
     start = time.perf_counter()
     book = phrasebook(path.read_bytes())
     messages = encode_fixed(book, secret, key)

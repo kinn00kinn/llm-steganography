@@ -17,32 +17,49 @@ const conditions = {
   v4: "鎌倉駅での集合を前提に、短い候補を優先します。温度は1.82。低確率の語も選ばれる実験用の設定です。",
   v5: "短い候補を優先し、最有力候補と確率の差が大きな語の重みをさらに下げます。温度は2.15。落ち着いた口調を指定します。",
 };
-let samples;
-
-function describe() {
-  el("original").textContent = samples[el("sample").value];
-  el("condition").textContent = conditions[el("version").value];
-  welcome.querySelector(".incoming").textContent = el("version").value === "fixed"
-    ? "土曜、どっか行かない？" : el("version").value === "cast"
-    ? "学園ものの漫画、放送部の部長は行動派の女の子でどう？名前案ほしい！"
-    : "土曜日、鎌倉に遊びに行かない？";
-  el("topic").textContent = el("version").value === "cast" ? "名前の相談" : "土曜の予定";
-  availability();
-}
-
+const original = el("original");
+const decoder = el("decoder");
+const receiveStatus = el("receive-progress");
+let samples = {};
 let downloads = [];
 let running = false;
-function availability() {
-  const fixed = el("version").value === "fixed";
-  const needs = downloads.map(item => item.name + " 約" + (item.bytes / 1e9).toFixed(1) + " GB");
-  el("assets").textContent = fixed ? "モデルをダウンロードせずに試せます。"
-    : needs.length ? "実行時に取得します。 " + needs.join("、")
-    : "取得済みのモデルと推論用ファイルを確認してから実行します。";
-  run.textContent = running ? "実行中…" : !fixed && needs.length ? "取得して実験を開始" : "実験を開始";
+let ready = false;
+let active = null;
+
+function assetsHint(version) {
+  if (version === "fixed") return "モデルをダウンロードせずに試せます。";
+  if (!downloads.length) return "このPCのモデルと推論用ファイルを照合します。";
+  return "実行時に取得します。 " +
+    downloads.map(item => item.name + " 約" + (item.bytes / 1e9).toFixed(1) + " GB").join("、");
 }
 
-let previousResult = "";
-let timer;
+function sync() {
+  const count = Array.from(original.value.normalize("NFC")).length;
+  const version = el("version").value;
+  el("length").textContent = count + " / 100 文字" + (count > 100 ? "　短くしてください" : "");
+  el("length").className = count > 100 ? "error" : "";
+  el("condition").textContent = conditions[version];
+  el("assets").textContent = assetsHint(version);
+  el("receive-assets").textContent = assetsHint(decoder.value);
+  el("repair-option").hidden = decoder.value !== "cast";
+  if (decoder.value !== "cast") el("recover").checked = false;
+  settings.disabled = el("receiver").disabled = !ready || running;
+  run.disabled = !count || count > 100;
+  el("decode").disabled = !el("chat-file").files.length || !el("key-file").files.length;
+  for (const id of ["clear", "write-mode", "read-mode"]) el(id).disabled = running;
+  const label = version !== "fixed" && downloads.length ? "取得して会話を作る" : "会話を作る";
+  run.textContent = running ? "処理中…" : label;
+  el("decode").textContent = running ? "処理中…" : "メモを復元";
+}
+
+function switchPanel(receive) {
+  el("write-mode").setAttribute("aria-pressed", String(!receive));
+  el("read-mode").setAttribute("aria-pressed", String(receive));
+  el("send-panel").hidden = receive;
+  el("receive-panel").hidden = !receive;
+}
+el("write-mode").onclick = () => switchPanel(false);
+el("read-mode").onclick = () => switchPanel(true);
 
 function line(tag, text, className = "") {
   const node = document.createElement(tag);
@@ -60,6 +77,14 @@ function showResult(result) {
   if (!m.exact || m.rejection_checks !== needed || turns.length !== m.outgoing) {
     throw Error("incomplete result");
   }
+  if (!result.key || !result.version) throw Error("missing export");
+  if (!result.fileName) {
+    const id = crypto.randomUUID().slice(0, 8);
+    result.fileName = "chat-" + result.version + "-" + id;
+  }
+  active = result;
+  el("downloads").hidden = false;
+  el("pair").textContent = result.fileName + "　同じ名前の2ファイルを保存してください。";
   el("restored").textContent = restored;
   const metrics = el("metrics");
   metrics.replaceChildren();
@@ -136,79 +161,184 @@ el("copy").onclick = async () => {
   }
 };
 
-function reset() {
-  el("export").hidden = true;
-  el("lines").value = "";
-  el("topic").textContent = el("version").value === "cast" ? "名前の相談" : "土曜の予定";
-  el("attempts").replaceChildren();
+
+function resetSender() {
+  active = null;
+  el("downloads").hidden = el("export").hidden = el("outcome").hidden = true;
+  el("pair").textContent = el("lines").value = el("copied").textContent = "";
   el("toggle").onclick = null;
-  el("outcome").hidden = true;
-  el("restored").textContent = "";
+  el("attempts").replaceChildren();
   el("metrics").replaceChildren();
-  el("checks").textContent = "";
+  for (const id of ["restored", "checks", "difference", "picked"]) el(id).textContent = "";
+  const version = el("version").value;
+  el("topic").textContent = version === "cast" ? "名前の相談" : "土曜の予定";
+  welcome.querySelector(".incoming").textContent = version === "fixed"
+    ? "土曜、どっか行かない？" : version === "cast"
+    ? "学園ものの漫画、放送部の部長は行動派の女の子でどう？名前案ほしい！"
+    : "土曜日、鎌倉に遊びに行かない？";
   thread.replaceChildren(...welcome.cloneNode(true).childNodes);
-  previousResult = "";
-}
-
-function render(state) {
-  const { busy, result, error, stage, sample } = state;
-  downloads = state.downloads;
-  running = busy;
-  availability();
-  settings.disabled = busy;
-  if (busy || (!previousResult && (result || error))) {
-    el("sample").value = sample;
-    el("version").value = state.version;
-    describe();
-  }
-  if (busy || error) reset();
-  const fingerprint = JSON.stringify(result);
-  if (result && fingerprint !== previousResult) {
-    showPair(result);
-    previousResult = fingerprint;
-  }
-  statusLine.className = error ? "error" : result ? "success" : "";
-  statusLine.textContent = error || stage || (result
-    ? "認証成功　原文と完全一致しました。"
-    : "実験条件を選ぶと、生成方法と検証内容が表示されます。");
-}
-
-async function update(path = "/state") {
-  clearTimeout(timer);
-  settings.disabled = true;
-  try {
-    if (!samples) {
-      const response = await fetch("/samples");
-      if (!response.ok) throw Error("no samples");
-      samples = await response.json();
-      for (const [key, text] of Object.entries(samples)) {
-        const title = key === "100" ? "新潟・先頭100文字" : key === "tail" ? "新潟・末尾6文字"
-          : key + "文字　" + text.slice(0, 6) + (text.length > 6 ? "…" : "");
-        el("sample").add(new Option(title, key));
-      }
-      describe();
-    }
-    if (path !== "/state") {
-      reset();
-      const start = await fetch(path, { method: "POST", headers: { "X-Chat-Lab": "1" } });
-      if (!start.ok && start.status !== 409) throw Error("start failed");
-    }
-    const response = await fetch("/state");
-    if (!response.ok) throw Error("no state");
-    const state = await response.json();
-    render(state);
-    if (state.busy) timer = setTimeout(() => update(), 1000);
-  } catch {
-    statusLine.className = "error";
-    statusLine.textContent = "接続を確認できません。サーバーを確認してページを再読み込みしてください。";
-  }
-}
-
-run.onclick = () => update("/run/" + el("version").value + "/" + el("sample").value);
-settings.onchange = () => {
-  describe();
-  reset();
   statusLine.className = "";
-  statusLine.textContent = "選んだ文で新しい会話を生成します。";
+  statusLine.textContent = "日本語、英数字、絵文字や改行も使えます。字数はNFC正規化後に数えます。";
+}
+
+function resetReceiver() {
+  el("received").textContent = "";
+  el("save-memo").hidden = true;
+  el("receive-note").textContent = "認証に成功すると、ここに原文を表示します。鍵とファイルはこのPCで処理します。";
+  receiveStatus.className = "";
+  receiveStatus.textContent = "同じ組の .txt と .key を選んでください。";
+}
+
+function clearAll() {
+  original.value = "";
+  el("sample").value = "custom";
+  el("chat-file").value = el("key-file").value = "";
+  el("recover").checked = false;
+  decoder.value = "cast";
+  el("detected").textContent = "ファイル名から方式を選びます。名前を変更した場合は、作成時の方式を指定してください。";
+  resetSender();
+  resetReceiver();
+  sync();
+}
+el("clear").onclick = clearAll;
+window.addEventListener("pagehide", clearAll);
+el("sample").onchange = () => {
+  original.value = samples[el("sample").value] ?? "";
+  resetSender();
+  sync();
+  original.focus();
 };
-update();
+original.oninput = () => {
+  el("sample").value = "custom";
+  resetSender();
+  sync();
+};
+el("version").onchange = () => { resetSender(); sync(); };
+
+function download(name, data, type) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+el("save-chat").onclick = () => {
+  if (active) download(active.fileName + ".txt", el("lines").value, "text/plain;charset=utf-8");
+};
+el("save-key").onclick = () => {
+  if (active) download(active.fileName + ".key", Uint8Array.from(atob(active.key),
+    c => c.charCodeAt(0)), "application/octet-stream");
+};
+el("save-memo").onclick = () => {
+  download("memo.txt", el("received").textContent, "text/plain;charset=utf-8");
+};
+
+function selectFiles() {
+  resetReceiver();
+  const names = ["chat-file", "key-file"].map(id => el(id).files[0]?.name ?? "");
+  const ids = names.map(name => /^chat-(fixed|cast|v[1-6])-([a-f0-9]{8})/i.exec(name));
+  const match = ids[0] || ids[1];
+  if (match) decoder.value = match[1].toLowerCase();
+  el("detected").textContent = ids[0] && ids[1] && ids[0][0] !== ids[1][0]
+    ? "ファイル名の組が違います。対応する鍵を確認してください。"
+    : match ? "ファイル名から方式を選びました。"
+    : "作成時と同じ方式を指定してください。";
+  sync();
+}
+el("chat-file").onchange = el("key-file").onchange = selectFiles;
+decoder.onchange = () => {
+  el("detected").textContent = "作成時と同じ方式を指定してください。";
+  resetReceiver();
+  sync();
+};
+el("recover").onchange = resetReceiver;
+
+async function files() {
+  const chat = el("chat-file").files[0];
+  const key = el("key-file").files[0];
+  if (!chat || !chat.size || chat.size > 32768) throw Error("会話には32 KiB以内の .txt が必要です。");
+  if (!key || key.size !== 40) throw Error("保存した40バイトの .key を選んでください。");
+  const encode = async file => btoa(String.fromCharCode(...new Uint8Array(await file.arrayBuffer())));
+  return {
+    version: decoder.value, transcript: await encode(chat), key: await encode(key),
+    recover: el("recover").checked,
+  };
+}
+
+async function request(path, payload, status) {
+  const response = await fetch(path, {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Chat-Lab": "1" },
+    body: JSON.stringify(payload), cache: "no-store",
+  });
+  if (response.status === 409) throw Error("別の処理が実行中です。終了してから再試行してください。");
+  if (response.status === 400) throw Error(await response.text() || "入力を確認してください。");
+  if (!response.ok) throw Error("処理を開始できませんでした。");
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) throw Error("結果を受け取れませんでした。サーバーを確認してください。");
+    pending += value;
+    let pos;
+    while ((pos = pending.indexOf("\n")) >= 0) {
+      const event = JSON.parse(pending.slice(0, pos));
+      pending = pending.slice(pos + 1);
+      if (event.stage) status.textContent = event.stage;
+      if (event.error) throw Error(event.error);
+      if (event.result) return event.result;
+    }
+  }
+}
+
+async function processChat(receive) {
+  if (running) return;
+  running = true;
+  if (receive) resetReceiver(); else resetSender();
+  sync();
+  const status = receive ? receiveStatus : statusLine;
+  status.textContent = "準備中…";
+  try {
+    const payload = receive ? await files() : { text: original.value, version: el("version").value };
+    const result = await request(receive ? "/decode" : "/encode", payload, status);
+    if (receive) {
+      el("received").textContent = result.restored;
+      el("save-memo").hidden = false;
+      el("receive-note").textContent = Array.from(result.restored).length + "文字を復元しました。";
+    } else {
+      showPair(result);
+    }
+    if (payload.version !== "fixed") downloads = [];
+    status.className = "success";
+    status.textContent = receive ? "認証成功　ファイルから復元しました。" : "認証成功　原文と完全一致しました。";
+  } catch (error) {
+    status.className = "error";
+    status.textContent = error instanceof TypeError || error instanceof SyntaxError
+      ? "接続を確認できません。サーバーを確認して再読み込みしてください。" : error.message;
+  } finally {
+    running = false;
+    sync();
+  }
+}
+
+run.onclick = () => processChat(false);
+el("decode").onclick = () => processChat(true);
+
+async function init() {
+  try {
+    const [examples, state] = await Promise.all([fetch("/samples"), fetch("/state")]);
+    if (!examples.ok || !state.ok) throw Error("unavailable");
+    samples = await examples.json();
+    downloads = (await state.json()).downloads;
+    for (const [key, text] of Object.entries(samples)) {
+      const title = key === "100" ? "新潟・先頭100文字" : key === "tail" ? "新潟・末尾6文字"
+        : key + "文字　" + text.slice(0, 6) + (text.length > 6 ? "…" : "");
+      el("sample").add(new Option(title, key));
+    }
+    ready = true;
+    clearAll();
+  } catch {
+    statusLine.textContent = receiveStatus.textContent = "接続に失敗しました。サーバーを確認してください。";
+  }
+}
+init();
