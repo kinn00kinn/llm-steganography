@@ -193,7 +193,7 @@ class _ChatSource:
         return replace(result, candidates=tuple(weighted))
 
 
-def _validate(messages: tuple[str, ...]) -> None:
+def validate_chat_replies(messages: tuple[str, ...]) -> None:
     if not 1 <= len(messages) <= len(INCOMING):
         raise InvalidCoverError
     for message in messages:
@@ -223,7 +223,7 @@ def encode_chat(
         on_bits=on_bits,
     )
     messages = tuple(_BOUNDARY.split(canonical_cover(data))[:-1])
-    _validate(messages)
+    validate_chat_replies(messages)
     if "".join(messages).encode() != data:
         raise InvalidCoverError
     return messages
@@ -239,7 +239,7 @@ def decode_chat(
     version: str | None = None,
 ) -> str:
     """Reconstruct each turn from the ordered outgoing messages and pinned script."""
-    _validate(messages)
+    validate_chat_replies(messages)
     profile = chat_profile(dense=dense, wide=wide, version=version)
     return decode_cover(
         _ChatSource(source, profile),

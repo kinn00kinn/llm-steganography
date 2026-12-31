@@ -26,6 +26,10 @@ from lsteg.local.exchange import (
 )
 from lsteg.local.httpd import Lab, LocalServer, Progress
 from lsteg.payload import generate_master_key, parse_master_key_file
+from lsteg.steg.cast_chat import Role, encode_cast
+from lsteg.steg.cast_script import GIVEN, ROLES, SURNAMES
+from lsteg.steg.compact_cover import InvalidCoverError
+from lsteg.steg.qwen3_chat import CHAT_PROFILES
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -238,3 +242,105 @@ def test_local_check_runs_on_copies_and_returns_only_measurements(
             saved = (bom + separator.join(replies) + suffix).encode()
             decoded = call(server, "/decode", body(**(data | {"transcript": b64(saved)})))
             assert json.loads(decoded) == {"result": {"restored": text}}
+
+
+def test_auto_fixed_and_check_need_only_file_contents(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lab = make_lab(tmp_path, monkeypatch)
+
+    def unexpected(*args: object) -> None:
+        pytest.fail("Fixed or malformed files must not start a download")
+
+    monkeypatch.setattr(Assets, "prepare", unexpected)
+    with live(lab) as server:
+        text = "明日は何時かな。📚"
+        encoded = json.loads(call(server, "/encode", body(version="fixed", text=text)))["result"]
+        replies = [out for _, out in encoded["turns"]]
+        payload = dict(
+            key=encoded["key"], transcript=b64(("\ufeff" + "\r\n".join(replies) + "\r\n").encode())
+        )
+        for extra in ({}, {"version": "auto", "recover": True}):
+            events = call(server, "/decode", body(**payload, **extra))
+            assert json.loads(events) == {"result": {"restored": text, "version": "fixed"}}
+        report = json.loads(call(server, "/check", body(**payload)).splitlines()[-1])["result"]
+        assert report["version"] == "fixed" and "restored" not in report
+        assert report["report"]["passed"] == report["report"]["total"]
+        for edit in (
+            {"key": export_key(generate_master_key())},
+            {"transcript": b64(b"not a chat")},
+        ):
+            rejected = call(server, "/decode", body(**(payload | edit)))
+            assert set(json.loads(rejected)) == {"error"}
+        for invalid in ({"version": "select"}, {"filename": "chat-cast.txt"}, {"recover": 1}):
+            call(server, "/decode", body(**payload, **invalid), 400)
+        call(server, "/check", body(**payload, recover=True), 400)
+        call(server, "/encode", body(version="auto", text="a"), 400)
+        assert not list(tmp_path.iterdir())
+
+
+def test_auto_cast_recovery_remains_opt_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    lab = make_lab(tmp_path, monkeypatch)
+    tables = tuple(Role(SURNAMES, GIVEN[gender]) for _, gender in ROLES)
+    key = generate_master_key()
+    text = "駅で会おう"
+    messages = encode_cast(tables, text, key)
+    monkeypatch.setattr(Assets, "prepare", lambda *_: None)
+    monkeypatch.setattr(
+        import_module("local_chat"), "builder", lambda _: lambda count, progress: tables[:count]
+    )
+
+    def payload(rows: tuple[str, ...], recover: bool = False) -> bytes:
+        return body(key=export_key(key), transcript=b64("\n".join(rows).encode()), recover=recover)
+
+    with live(lab) as server:
+        missing = messages[:1] + messages[2:]
+        for rows, recover in ((messages, False), (missing, True)):
+            last = call(server, "/decode", payload(rows, recover)).splitlines()[-1]
+            assert json.loads(last) == {"result": {"restored": text, "version": "cast"}}
+        for rows, recover in ((missing, False), (missing[1:], True)):
+            last = call(server, "/decode", payload(rows, recover)).splitlines()[-1]
+            assert set(json.loads(last)) == {"error"}
+        last = call(server, "/check", payload(messages)).splitlines()[-1]
+        result = json.loads(last)["result"]
+        assert result["version"] == "cast"
+        assert result["report"]["counts"]["repair"] == [len(messages)] * 2
+
+
+@pytest.mark.parametrize("target", [*CHAT_PROFILES, None])
+def test_auto_travel_uses_one_server_and_stops_at_first_authenticated_profile(
+    target: str | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lab = make_lab(tmp_path, monkeypatch)
+    module = import_module("local_chat")
+    attempts: list[str] = []
+    starts: list[bool] = []
+
+    @contextmanager
+    def model(*paths: Path) -> Iterator[object]:
+        starts.append(True)
+        yield object()
+
+    def read(*args: object, version: str) -> str:
+        attempts.append(version)
+        if version != target:
+            raise InvalidCoverError
+        return "demo"
+
+    monkeypatch.setattr(Assets, "prepare", lambda *_: None)
+    monkeypatch.setattr(module, "server", model)
+    monkeypatch.setattr(module, "decode_chat", read)
+    request = body(
+        key=export_key(generate_master_key()), transcript=b64("お昼にしよう。\nいいね。".encode())
+    )
+    with live(lab) as server:
+        last = json.loads(call(server, "/decode", request).splitlines()[-1])
+        expected = list(reversed(CHAT_PROFILES))
+        if target:
+            assert last == {"result": {"restored": "demo", "version": target}}
+            assert attempts == expected[: expected.index(target) + 1]
+        else:
+            assert set(last) == {"error"}
+            assert attempts == expected
+        assert len(starts) == 1
+        assert lab.snapshot()["result"] is None

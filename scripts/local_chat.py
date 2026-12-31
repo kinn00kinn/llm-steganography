@@ -12,7 +12,7 @@ from qwen3_cover import server
 
 from lsteg.local.assets import Assets
 from lsteg.local.cast import cast_batch
-from lsteg.local.exchange import Receive, Send, export_key
+from lsteg.local.exchange import Receive, Send, candidate_versions, export_key
 from lsteg.local.fixed import fixed_trial
 from lsteg.local.httpd import Lab, LocalServer, Progress
 from lsteg.local.samples import SAMPLES
@@ -23,9 +23,9 @@ from lsteg.payload.compact_crypto import compact_frame_size
 from lsteg.reporting.chat_robustness import Reader, check_chat
 from lsteg.steg.cast_chat import decode_cast
 from lsteg.steg.cast_script import ROLES
-from lsteg.steg.compact_cover import transport_bits
-from lsteg.steg.fixed_chat import PhraseRow, decode_fixed, phrasebook
-from lsteg.steg.qwen3_chat import INCOMING, chat_profile, decode_chat
+from lsteg.steg.compact_cover import InvalidCoverError, transport_bits
+from lsteg.steg.fixed_chat import decode_fixed, phrasebook
+from lsteg.steg.qwen3_chat import CHAT_PROFILES, INCOMING, chat_profile, decode_chat
 
 ROOT = Path(__file__).resolve().parents[1]
 VOCABULARY = ROOT / "pages/data/chat-v1.json"
@@ -72,39 +72,67 @@ def generate(
 
 
 def receive(assets: Assets, request: Receive, progress: Progress) -> dict[str, object]:
-    version, messages, key = request.version, request.messages, request.key
+    messages, key = request.messages, request.key
+    book = phrasebook(VOCABULARY.read_bytes()) if request.version in ("auto", "fixed") else ()
+    candidates = candidate_versions(request, book)
 
-    def run(read: Reader, book: tuple[PhraseRow, ...] = ()) -> dict[str, object]:
+    def run(version: str, read: Reader) -> dict[str, object]:
+        result: dict[str, object] = {}
+        if request.version == "auto":
+            result["version"] = version
         if not request.check:
-            return {"restored": read(messages, key, request.recover)}
+            result["restored"] = read(messages, key, request.recover and version == "cast")
+            return result
 
         def bit_count(text: str) -> int:
             if version in ("cast", "fixed"):
                 return compact_frame_size(text, dense=True) * 8
             return transport_bits(text, chat_profile(version=version))
 
-        report = check_chat(
+        result["report"] = check_chat(
             messages,
             key,
             read,
             bit_count,
             progress,
             cast=version == "cast",
-            book=book,
+            book=book if version == "fixed" else (),
         )
-        return {"report": report}
+        return result
 
-    if version == "fixed":
-        book = phrasebook(VOCABULARY.read_bytes())
-        return run(lambda m, k, _: decode_fixed(book, m, k), book)
+    if "fixed" in candidates:
+        try:
+            return run("fixed", lambda m, k, _: decode_fixed(book, m, k))
+        except InvalidCoverError:
+            if len(candidates) == 1:
+                raise
+
+    # Never prepare or download the model for a fixed-only transcript.
+    assets.prepare(progress)
     progress("モデルの照合と起動")
-    if version == "cast":
+    if "cast" in candidates:
         n = min(len(messages) + int(request.recover or request.check), len(ROLES))
         tables = builder(assets)(n, progress)
-        return run(lambda m, k, recover: decode_cast(tables, m, k, recover=recover))
+        try:
+            return run("cast", lambda m, k, recover: decode_cast(tables, m, k, recover=recover))
+        except InvalidCoverError:
+            if not any(v in CHAT_PROFILES for v in candidates):
+                raise
+
     with server(assets.server, assets.model) as conn:
-        progress("返信の本文からメモを復号中")
-        return run(lambda m, k, _: decode_chat(Qwen3Source(conn), m, k, version=version))
+
+        def reader(profile: str) -> Reader:
+            return lambda m, k, _: decode_chat(Qwen3Source(conn), m, k, version=profile)
+
+        for version in candidates:
+            if version not in CHAT_PROFILES:
+                continue
+            progress(f"鎌倉旅行 {version} を確認中")
+            try:
+                return run(version, reader(version))
+            except InvalidCoverError:
+                continue
+    raise InvalidCoverError
 
 
 def make_lab(assets: Assets) -> Lab:
@@ -113,6 +141,8 @@ def make_lab(assets: Assets) -> Lab:
 
     def exchange(request: Send | Receive, progress: Progress) -> dict[str, object]:
         if isinstance(request, Send):
+            if request.version != "fixed":
+                assets.prepare(progress)
             return generate(assets, request.text, request.version, progress, export=True)
         return receive(assets, request, progress)
 

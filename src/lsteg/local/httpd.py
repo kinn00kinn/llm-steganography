@@ -227,8 +227,6 @@ class _Handler(BaseHTTPRequestHandler):
                 self._event("stage", stage)
 
             try:
-                if request.version != "fixed":
-                    lab.assets.prepare(progress)
                 result = lab.exchange(request, progress)
             except AssetError as exc:
                 self._event("error", str(exc))
@@ -240,7 +238,7 @@ class _Handler(BaseHTTPRequestHandler):
             except (InvalidCoverError, OllamaDirectDeterminismError):
                 self._event(
                     "error",
-                    "復元できません。会話の方式、本文と鍵の組み合わせ、返信の順番を確認してください。",
+                    "復元できません。本文と鍵の組み合わせ、返信の抜けや順番を確認してください。",
                 )
             except Exception:
                 self._event("error", "処理に失敗しました。モデルと実行環境を確認してください。")

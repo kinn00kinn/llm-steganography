@@ -94,18 +94,8 @@
             <legend>受け取ったファイル</legend>
             <label class="file">返信の本文 .txt<input type="file" id="chat-file" accept=".txt,text/plain"></label>
             <label class="file">共有鍵 .key<input type="file" id="key-file" accept=".key"></label>
-            <label>会話の方式<select id="decoder">
-              <option value="cast">名前の相談</option>
-              <option value="fixed">固定候補（LLMなし）</option>
-              <option value="v6">鎌倉旅行（3案選択・v6）</option>
-              <option value="v5">鎌倉旅行 v5</option>
-              <option value="v4">鎌倉旅行 v4</option>
-              <option value="v3">鎌倉旅行 v3</option>
-              <option value="v2">鎌倉旅行 v2</option>
-              <option value="v1">鎌倉旅行 v1</option>
-            </select></label>
-            <p class="hint" id="detected">ファイル名から方式を選びます。名前を変更した場合は、作成時の方式を指定してください。</p>
-            <label id="repair-option"><input type="checkbox" id="recover">1通抜けた場合も復元を試す</label>
+            <p class="hint">会話の方式は本文と鍵から自動で判定します。ファイル名を変えても復元できます。</p>
+            <label id="repair-option"><input type="checkbox" id="recover">1通抜けた場合も復元を試す（対応する会話のみ）</label>
             <p class="hint" id="receive-assets"></p>
             <button type="button" id="decode" disabled>メモを復元</button>
             <button type="button" id="check" disabled>耐性テスト</button>
