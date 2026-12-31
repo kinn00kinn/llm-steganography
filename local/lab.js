@@ -18,7 +18,6 @@ const conditions = {
   v5: "短い候補を優先し、最有力候補と確率の差が大きな語の重みをさらに下げます。温度は2.15。落ち着いた口調を指定します。",
 };
 const original = el("original");
-const decoder = el("decoder");
 const receiveStatus = el("receive-progress");
 let samples = {};
 let downloads = [];
@@ -40,9 +39,8 @@ function sync() {
   el("length").className = count > 100 ? "error" : "";
   el("condition").textContent = conditions[version];
   el("assets").textContent = assetsHint(version);
-  el("receive-assets").textContent = assetsHint(decoder.value);
-  el("repair-option").hidden = decoder.value !== "cast";
-  if (decoder.value !== "cast") el("recover").checked = false;
+  el("receive-assets").textContent = downloads.length
+    ? "モデルを使う会話に限り、" + assetsHint("auto") : "";
   settings.disabled = el("receiver").disabled = !ready || Boolean(running);
   run.disabled = !count || count > 100;
   el("decode").disabled = !el("chat-file").files.length || !el("key-file").files.length;
@@ -199,8 +197,6 @@ function clearAll() {
   el("sample").value = "custom";
   el("chat-file").value = el("key-file").value = "";
   el("recover").checked = false;
-  decoder.value = "cast";
-  el("detected").textContent = "ファイル名から方式を選びます。名前を変更した場合は、作成時の方式を指定してください。";
   resetSender();
   resetReceiver();
   sync();
@@ -239,21 +235,8 @@ el("save-memo").onclick = () => {
   download("memo.txt", el("received").textContent, "text/plain;charset=utf-8");
 };
 
-function selectFiles() {
-  resetReceiver();
-  const names = ["chat-file", "key-file"].map(id => el(id).files[0]?.name ?? "");
-  const ids = names.map(name => /^chat-(fixed|cast|v[1-6])-([a-f0-9]{8})/i.exec(name));
-  const match = ids[0] || ids[1];
-  if (match) decoder.value = match[1].toLowerCase();
-  el("detected").textContent = ids[0] && ids[1] && ids[0][0] !== ids[1][0]
-    ? "ファイル名の組が違います。対応する鍵を確認してください。"
-    : match ? "ファイル名から方式を選びました。"
-    : "作成時と同じ方式を指定してください。";
-  sync();
-}
-el("chat-file").onchange = el("key-file").onchange = selectFiles;
-decoder.onchange = () => {
-  el("detected").textContent = "作成時と同じ方式を指定してください。";
+el("chat-file").onchange = el("key-file").onchange = () => {
+  el("recover").checked = false;
   resetReceiver();
   sync();
 };
@@ -266,7 +249,7 @@ async function files() {
   if (!key || key.size !== 40) throw Error("保存した40バイトの .key を選んでください。");
   const encode = async file => btoa(String.fromCharCode(...new Uint8Array(await file.arrayBuffer())));
   return {
-    version: decoder.value, transcript: await encode(chat), key: await encode(key),
+    transcript: await encode(chat), key: await encode(key),
     recover: el("recover").checked,
   };
 }
@@ -296,7 +279,13 @@ async function request(path, payload, status) {
   }
 }
 
-function showReport(report) {
+function formatName(version) {
+  if (version === "fixed") return "固定候補";
+  if (version === "cast") return "名前の相談";
+  return "鎌倉旅行 " + version;
+}
+
+function showReport(report, version) {
   const labels = {
     loss: "1通欠落（補完なし）", repair: "1通を補って復元", double: "2通欠落",
     alternative: "別の候補に置換", mixed: "欠落と置換", duplicate: "重複",
@@ -305,7 +294,7 @@ function showReport(report) {
   };
   receiveStatus.className = report.passed === report.total ? "success" : "error";
   receiveStatus.textContent = "期待どおり " + report.passed + " / " + report.total + " 件";
-  const sizes = [report.outgoing + "通・" + report.characters + "文字", "暗号文と長さ情報 " + report.frame_bits + "ビット"];
+  const sizes = [formatName(version) + "　" + report.outgoing + "通・" + report.characters + "文字", "暗号文と長さ情報 " + report.frame_bits + "ビット"];
   if (report.padding_bits !== null) sizes.push("端数の埋め合わせ " + report.padding_bits + "ビット");
   sizes.push(report.parity_bits
     ? "復元用に最後の1通（" + report.parity_characters + "文字・" + report.parity_bits + "ビット）"
@@ -329,12 +318,12 @@ async function processChat(receive, check = false) {
   try {
     const payload = receive ? await files() : { text: original.value, version: el("version").value };
     const result = await request("/" + running, payload, status);
-    if (payload.version !== "fixed") downloads = [];
-    if (check) return showReport(result.report);
+    if ((receive ? result.version : payload.version) !== "fixed") downloads = [];
+    if (check) return showReport(result.report, result.version);
     if (receive) {
       el("received").textContent = result.restored;
       el("save-memo").hidden = false;
-      el("receive-note").textContent = Array.from(result.restored).length + "文字を復元しました。";
+      el("receive-note").textContent = formatName(result.version) + "　" + Array.from(result.restored).length + "文字を復元しました。";
     } else {
       showPair(result);
     }

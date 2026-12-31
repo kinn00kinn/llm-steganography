@@ -16,8 +16,9 @@ from lsteg.payload import (
 from lsteg.steg.cast_chat import parse_reply, rows_for
 from lsteg.steg.cast_script import ROLES
 from lsteg.steg.compact_cover import MAX_COVER_BYTES, InvalidCoverError
+from lsteg.steg.fixed_chat import PhraseRow
 from lsteg.steg.ollama_direct import OllamaDirectCapacityError
-from lsteg.steg.qwen3_chat import CHAT_PROFILES, INCOMING
+from lsteg.steg.qwen3_chat import CHAT_PROFILES, INCOMING, validate_chat_replies
 
 MAX_REQUEST_BYTES = 48 * 1024
 VERSIONS = (*CHAT_PROFILES, "fixed", "cast")
@@ -46,6 +47,38 @@ def export_key(master: bytes) -> str:
     return base64.b64encode(serialize_master_key(master)).decode("ascii")
 
 
+def _validate_cast(messages: tuple[str, ...], recover: bool) -> None:
+    if not 6 - int(recover) <= len(messages) <= len(ROLES):
+        raise InvalidCoverError
+    for message in messages:
+        parse_reply(message)
+
+
+def candidate_versions(request: Receive, book: tuple[PhraseRow, ...]) -> tuple[str, ...]:
+    """Filter by syntax only. The receiver must still authenticate the entire transcript."""
+    if request.version != "auto":
+        return (request.version,)
+    messages = request.messages
+    candidates: list[str] = []
+    if book and all(book[i % len(book)].pattern.fullmatch(m) for i, m in enumerate(messages)):
+        candidates.append("fixed")
+    try:
+        _validate_cast(messages, request.recover)
+    except InvalidCoverError:
+        pass
+    else:
+        candidates.append("cast")
+    try:
+        validate_chat_replies(messages)
+    except InvalidCoverError:
+        pass
+    else:
+        candidates.extend(reversed(CHAT_PROFILES))
+    if not candidates:
+        raise InvalidCoverError
+    return tuple(candidates)
+
+
 def _decode_files(
     version: str, transcript: str, encoded_key: str, recover: bool, *, check: bool
 ) -> Receive:
@@ -61,15 +94,12 @@ def _decode_files(
             raise ValueError
         messages = parse_lines(raw.decode("utf-8-sig"))
         if version == "cast":
-            if not 6 - int(recover) <= len(messages) <= len(ROLES):
-                raise ValueError
-            for message in messages:
-                parse_reply(message)
-        elif version != "fixed" and len(messages) > len(INCOMING):
+            _validate_cast(messages, recover)
+        elif version in CHAT_PROFILES and len(messages) > len(INCOMING):
             raise ValueError
     except (InvalidCoverError, ValueError):
         raise BadInput(
-            "会話の方式と .txt を確認してください。自分の返信だけを1行ずつ使います。"
+            "会話の .txt を確認してください。自分の返信だけを1行ずつ使います。"
         ) from None
     return Receive(version, messages, master, recover, check)
 
@@ -82,6 +112,9 @@ def parse_request(path: str, body: bytes) -> Send | Receive:
         raise BadInput(invalid) from None
     if not isinstance(data, dict):
         raise BadInput(invalid)
+    if path in {"/decode", "/check"}:
+        data.setdefault("version", "auto")
+        data.setdefault("recover", False)
     version = data.get("version")
     if not isinstance(version, str):
         raise BadInput(invalid)
@@ -102,13 +135,13 @@ def parse_request(path: str, body: bytes) -> Send | Receive:
                     "名前の相談は圧縮後131バイトまでです。原文を短くするか、固定候補を選んでください。"
                 ) from None
         return Send(version, text)
-    if path in {"/decode", "/check"} and version in VERSIONS:
+    if path in {"/decode", "/check"} and version in (*VERSIONS, "auto"):
         if (
             set(data) != {"version", "transcript", "key", "recover"}
             or not isinstance(data["transcript"], str)
             or not isinstance(data["key"], str)
             or type(data["recover"]) is not bool
-            or (data["recover"] and (version != "cast" or path == "/check"))
+            or (data["recover"] and (version not in ("auto", "cast") or path == "/check"))
         ):
             raise BadInput(invalid)
         return _decode_files(
