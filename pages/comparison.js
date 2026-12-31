@@ -85,3 +85,43 @@ try {
 } catch {
   byId("notice").textContent = "比較データを取得できませんでした。再読み込みしてください。";
 }
+
+function renderBatch(batch) {
+  const cast = batch.profile === "qwen3-cast-chat-v1";
+  const winner = batch.attempts[batch.selected - 1];
+  const seconds = batch.search_seconds ?? batch.attempts.reduce((s, r) => s + r.seconds, 0);
+  const result = "採用した" + batch.selected + "案目は" + winner.characters + "字・"
+    + winner.outgoing + "通。1字あたり" + (batch.bits / winner.characters).toFixed(2)
+    + "ビット。全案の生成と検証に" + seconds.toFixed(1) + "秒かかりました。";
+  byId("batch-status").textContent = result + (cast
+    ? "1通ずつ抜いた" + batch.recovered + "通りすべてで復元できました。"
+    : "上限に達した案は復号を試していません。");
+  byId("batch-results").replaceChildren(...batch.attempts.map((r, i) => {
+    const tr = document.createElement("tr");
+    const th = node("th", (i + 1) + (batch.selected === i + 1 ? " 採用" : ""));
+    th.scope = "row";
+    tr.append(th, node("td", ok(r) ? r.characters + "字・" + r.outgoing + "通" : "上限到達"),
+      node("td", ok(r) ? r.defects + "件" : "—"), node("td", ok(r) ? "一致" : "未実施"));
+    return tr;
+  }));
+}
+
+try {
+  const res = await fetch("./pages/data/chat-selection.json", { cache: "no-store" });
+  if (!res.ok) throw Error("missing records");
+  const data = await res.json();
+  const batches = [...data.cast, data.kamakura];
+  const select = byId("batch");
+  const counts = new Map();
+  for (const [i, r] of batches.entries()) {
+    const scene = i === data.cast.length ? "鎌倉旅行" : "名前の相談";
+    const label = scene + "・" + (r.sample === "tail" ? "末尾6" : r.sample) + "文字";
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+    select.add(new Option(label + " ／ " + counts.get(label) + "回目", i));
+  }
+  select.onchange = () => renderBatch(batches[Number(select.value)]);
+  select.onchange();
+  select.disabled = false;
+} catch {
+  byId("batch-status").textContent = "候補の記録を読み込めませんでした。";
+}

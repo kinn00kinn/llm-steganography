@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>鎌倉の会話実験 | llm-steganography</title>
+  <title>日本語の会話実験 | llm-steganography</title>
   <link rel="stylesheet" href="/lab.css">
   <script src="/lab.js" defer></script>
 </head>
@@ -20,6 +20,8 @@
           <label>原文<select id="sample" aria-describedby="original"></select></label>
           <p id="original"></p>
           <label>実験条件<select id="version">
+            <option value="cast">名前の相談　8案から選ぶ</option>
+            <option value="select">鎌倉旅行　3案から選ぶ</option>
             <option value="v6">v6　Qwen3 と固定候補を比較</option>
             <option value="fixed">固定候補のみ（LLMなし）</option>
             <option value="v2">v2　日本語を圧縮</option>
@@ -38,6 +40,11 @@
           <h2 id="restored"></h2>
           <dl id="metrics"></dl>
           <p id="checks"></p>
+          <details id="search" hidden>
+            <summary id="picked"></summary>
+            <p>原文を復元できた会話から選びます。500字を超えた分、表現の重複、字数に1通あたり2を足した値の順に、小さい方を優先します。意味や自然さの採点はしていません。</p>
+            <ol id="attempts"></ol>
+          </details>
           <div id="control" hidden>
             <p id="difference"></p>
             <button type="button" id="toggle">固定候補の会話を見る</button>
@@ -46,14 +53,15 @@
         <details>
           <summary>実行条件とデータの扱い</summary>
           <p>huihui_ai/qwen3-abliterated:8b-v2-q4_K_M と Ollama 0.30.11 の llama-server を使用します。初回は必要なファイルを取得します。モデルは安全性の調整を弱めた派生版で、不適切な表現が出ることがあります。</p>
-          <p>Qwen3 は固定した質問と直近3往復を使い、最大36通、1通64字まで生成します。新潟の例は106文字のため、先頭100文字と末尾6文字を独立に試します。鍵は毎回作り直し、実験後に保存しません。メッセージアプリへの送信はありません。</p>
+          <p>名前の相談では、Qwen3 が役柄ごとに名字と名前の最初の漢字を予測します。語彙表から4人分を選び、1通にまとめます。最大24通のうち1通を復元用に使います。鎌倉旅行では固定した質問と直近3往復から返信を生成します。最大36通、1通64字です。</p>
+          <p>新潟の例は106文字のため、先頭100文字と末尾6文字を独立に試します。鍵は毎回作り直し、実験後に保存しません。メッセージアプリへの送信はありません。</p>
           <p>目標は自分の送信文の合計400〜500字です。モデルの出力には不自然な表現が残ることがあり、毎回同じ会話にはなりません。</p>
         </details>
       </section>
       <section class="panel conversation">
         <div class="heading"><b id="topic">土曜の予定</b><small>左が友人　右が自分</small></div>
         <div id="thread" tabindex="0" role="region" aria-label="会話の全文">
-          <p class="incoming">土曜日、鎌倉に遊びに行かない？</p>
+          <p class="incoming">学園ものの漫画、放送部の部長は行動派の女の子でどう？名前案ほしい！</p>
           <p class="note">この質問から始まります。復号を確認したら、ここに会話が表示されます。</p>
         </div>
         <details class="export" id="export" hidden>

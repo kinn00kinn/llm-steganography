@@ -41,7 +41,7 @@
             <p class="kicker">QWEN3 8B ／ WINDOWS x64</p>
             <h1 id="local-chat-title">実モデルで試す</h1>
           </div>
-          <p>「v6」を選ぶと、同じメモを固定候補と Qwen3 の両方で送って比べられます。まずは6文字で試してください。モデルを使わない場合は「固定候補のみ」を選びます。</p>
+          <p>「名前の相談」で新潟の先頭100文字を試すと、返信を1通ずつ抜いたときの復元結果が分かります。普段の会話に近い文を読み比べるなら「鎌倉旅行」を選びます。</p>
         </div>
         <div class="tile pilot-panel">
           <div class="pilot-checks">
@@ -53,15 +53,16 @@ Set-Location llm-steganography
               <div><dt>用意するもの</dt><dd>Windows x64、<a href="https://git-scm.com/downloads/win">Git</a>、初回のネット接続。試験機は RTX 4060 Laptop 8 GB、メモリ16 GB。空き容量は12 GB以上が目安です。</dd></div>
               <div><dt>起動する</dt><dd>uv 0.11.32、Python 3.12.10、依存パッケージを準備し、PC内の 127.0.0.1 でサイトを開きます。自動で開かない場合は端末に出たURLを使います。次回からは start-chat.cmd をダブルクリック。終了は端末で Ctrl+C です。</dd></div>
               <div><dt>モデルを取得</dt><dd>Qwen3 を使う場合だけ、原文を選んで実行するとモデルを準備します。既存ファイルを利用できない場合は <a href="https://ollama.com/huihui_ai/qwen3-abliterated:8b-v2-q4_K_M">huihui_ai/qwen3-abliterated:8b-v2-q4_K_M</a>（約5.0 GB）と <a href="https://github.com/ollama/ollama/releases/tag/v0.30.11">Ollama 0.30.11</a> の推論用ファイル（約1.5 GB）を自動取得し、SHA-256 を照合します。安全性の調整を弱めた派生モデルのため、不適切な表現が出ることがあります。</dd></div>
-              <div><dt>結果を確認</dt><dd>原文と実験条件を選びます。生成中は確定したビット数を表示します。モデルを再起動し、同じ質問列と鍵で返信本文から原文を復元します。v6 では別の鍵、末尾の欠落、順序の変更、冒頭の1文字の変更をすべて拒否できたときに会話を表示します。鍵は毎回変わります。</dd></div>
+              <div><dt>結果を確認</dt><dd>名前の相談は8案、鎌倉旅行は3案を試します。モデルを再起動して復号し、原文に戻せた会話から選びます。結果欄で候補ごとの字数と採用理由を確認できます。「固定候補のみ」ならモデルは不要です。</dd></div>
             </dl>
           </div>
-          <p class="pilot-note">公開例と同じ鍵は配布していないため、返信や字数は毎回変わります。<a href="./#brief-chat">以前の実験を見る</a></p>
+          <p class="pilot-note">サイトで扱うのは例文だけです。手元のファイルで試すには、<a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/chat-selection.md#files">鍵の作成と送受信の手順</a>を参照してください。</p>
         </div>
         <details class="tile chat-ideas">
           <summary>どの条件を選ぶ？　実験の版と再現手順</summary>
-          <p>初期設定の v6 は会話の途中で候補の確率を調整します。v2 では6文字で22通・324字、9文字で18通・358字、19文字で22通・466字と23通・477字から復元できた例があります。</p>
-          <p>自然さの予備評価で使ったのは v4 です。37文字か48文字を選んでください。低確率の語に追加の補正をかけた v5 はどちらも上限に達しました。100文字を500字以内で確実に運べる段階には達していません。</p>
+          <p>初期設定の「名前の相談」は Qwen3 が名字と名前の頭文字を予測し、語彙表から4人ずつ名前を選びます。欠落を補うため、最後にもう1通加えます。<a href="./comparison.html#selection">実測結果を見る</a></p>
+          <p>「鎌倉旅行」は v6 の会話を3回作ります。v6 単独では1回だけです。v2 では6文字で22通・324字、9文字で18通・358字、19文字で22通・466字と23通・477字から復元できた例があります。</p>
+          <p>自然さの予備評価で使ったのは v4 です。37文字か48文字を選んでください。低確率の語に追加の補正をかけた v5 はどちらも上限に達しました。鎌倉旅行の相談で100文字を500字以内に収める方法は研究中です。</p>
           <p><a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/qwen3-chat.md">モデル・暗号・符号化の仕様</a> ／ <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/reply-study.md">自然さの比較実験を再現する</a></p>
         </details>
         <div class="intro-actions"><a href="./#chat">固定候補で試す</a><a href="./comparison.html">実測結果を見る</a>

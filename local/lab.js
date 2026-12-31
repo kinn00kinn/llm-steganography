@@ -7,6 +7,8 @@ const run = el("run");
 const thread = el("thread");
 const welcome = thread.cloneNode(true);
 const conditions = {
+  cast: "漫画の登場人物の名前を出し合います。Qwen3 と語彙表で8案を作り、どの1通を抜いても復元できた会話から選びます。100文字で試せます。",
+  select: "Qwen3 で鎌倉旅行の会話を3回生成します。毎回モデルを再起動して復号するため、数分かかります。1通でも欠けると復元できません。",
   fixed: "パン屋巡りの相談を18場面分の語句から作ります。モデルは不要です。v6 と同じ圧縮・暗号方式を使います。",
   v6: "鎌倉旅行の相談では、話の流れに応じて候補の確率を調整します。復号に成功したら、同じ原文を固定候補で送った場合と比べられます。",
   v1: "従来の文字表現、温度1.21。比較用に残しています。",
@@ -21,7 +23,10 @@ function describe() {
   el("original").textContent = samples[el("sample").value];
   el("condition").textContent = conditions[el("version").value];
   welcome.querySelector(".incoming").textContent = el("version").value === "fixed"
-    ? "土曜、どっか行かない？" : "土曜日、鎌倉に遊びに行かない？";
+    ? "土曜、どっか行かない？" : el("version").value === "cast"
+    ? "学園ものの漫画、放送部の部長は行動派の女の子でどう？名前案ほしい！"
+    : "土曜日、鎌倉に遊びに行かない？";
+  el("topic").textContent = el("version").value === "cast" ? "名前の相談" : "土曜の予定";
   availability();
 }
 
@@ -49,7 +54,9 @@ function line(tag, text, className = "") {
 function showResult(result) {
   const { metrics: m, restored, turns } = result;
   const fixed = m.profile === "fixed-chat-dense-v1";
-  const needed = fixed || m.profile.endsWith("-v6") ? 4 : 3;
+  const cast = m.profile === "qwen3-cast-chat-v1";
+  const needed = fixed || cast || m.profile.endsWith("-v6") ? 4 : 3;
+  if (cast && m.recovered !== turns.length) throw Error("incomplete recovery");
   if (!m.exact || m.rejection_checks !== needed || turns.length !== m.outgoing) {
     throw Error("incomplete result");
   }
@@ -62,21 +69,33 @@ function showResult(result) {
     ...(needed === 4 ? [["本文の圧縮後", (m.bits / 8 - 30) + " B ／ 元のUTF-8 " +
       new TextEncoder().encode(restored).length + " B"]] : []),
     ["送信数", m.outgoing + " 通"],
-    ["感嘆符で終わる返信", turns.filter(([, text]) => text.endsWith("！")).length + " 通"],
+    ...(cast ? [["1通抜いて復元", m.recovered + " / " + m.outgoing + " か所"]]
+      : [["感嘆符で終わる返信", turns.filter(([, text]) => text.endsWith("！")).length + " 通"]]),
     ["送信文字数", m.characters + " 字"],
     ["送信1字あたり", (m.bits / m.characters).toFixed(2) + " ビット"],
     ["目標の400〜500字", m.characters > 500 ? "上限を" + (m.characters - 500) + "字超過"
       : m.characters >= 400 ? "範囲内" : "下限より" + (400 - m.characters) + "字短い"],
-    ["生成", m.sender_seconds + " 秒"],
-    ["復号と拒否試験", m.receiver_seconds + " 秒"],
+    ...(m.attempts ? [["全候補の生成と検証", m.search_seconds + " 秒"]]
+      : [["生成", m.sender_seconds + " 秒"], ["復号と拒否試験", m.receiver_seconds + " 秒"]]),
   ]) {
     const row = document.createElement("div");
     row.append(line("dt", name), line("dd", value));
     metrics.append(row);
   }
-  el("checks").textContent = "別の鍵、最後の1通の欠落、先頭2通の交換" +
+  el("search").hidden = !m.attempts;
+  if (m.attempts) {
+    el("picked").textContent = m.attempts.length + "案のうち、" + m.selected + "案目を採用";
+    el("attempts").replaceChildren(...m.attempts.map((r, i) => line("li",
+      (i + 1 === m.selected ? "採用　" : "") + (r.status === "verified"
+        ? r.characters + "字・" + r.outgoing + "通　重複など " + r.defects + "件"
+        : r.status === "capacity" ? "生成上限に到達" : "検証に失敗"))));
+  }
+  el("checks").textContent = cast
+    ? "各返信を1通ずつ抜き、位置を知らせずに復元しました。別の鍵、順序の交換、冒頭1文字の変更、先頭2通の欠落は拒否しました。"
+    : "別の鍵、最後の1通の欠落、先頭2通の交換" +
     (needed === 4 ? "、冒頭の1文字の変更" : "") + "をすべて拒否しました。";
-  el("topic").textContent = fixed ? "固定候補 ／ パン屋巡り" : "Qwen3 ／ 鎌倉旅行";
+  el("topic").textContent = fixed ? "固定候補 ／ パン屋巡り"
+    : cast ? "名前の相談 ／ Qwen3 と語彙表" : "Qwen3 ／ 鎌倉旅行";
   el("export").hidden = false;
   el("lines").value = turns.map(([,text]) => text).join("\n");
   el("copied").textContent = "";
@@ -120,7 +139,8 @@ el("copy").onclick = async () => {
 function reset() {
   el("export").hidden = true;
   el("lines").value = "";
-  el("topic").textContent = "土曜の予定";
+  el("topic").textContent = el("version").value === "cast" ? "名前の相談" : "土曜の予定";
+  el("attempts").replaceChildren();
   el("toggle").onclick = null;
   el("outcome").hidden = true;
   el("restored").textContent = "";
@@ -150,7 +170,7 @@ function render(state) {
   statusLine.className = error ? "error" : result ? "success" : "";
   statusLine.textContent = error || stage || (result
     ? "認証成功　原文と完全一致しました。"
-    : "短文の実測は約1〜2分です。長文は時間がかかり、生成上限に達することがあります。");
+    : "実験条件を選ぶと、生成方法と検証内容が表示されます。");
 }
 
 async function update(path = "/state") {
