@@ -18,7 +18,11 @@ from lsteg.steg.qwen3_chat import CHAT_PROFILES
 
 type Progress = Callable[[str], None]
 type Experiment = Callable[[str, str, Progress], dict[str, object]]
-_RUNS = {f"/run/{v}/{sample}": (sample, v) for v in (*CHAT_PROFILES, "fixed") for sample in SAMPLES}
+_RUNS = {
+    f"/run/{v}/{sample}": (sample, v)
+    for v in (*CHAT_PROFILES, "select", "cast", "fixed")
+    for sample in SAMPLES
+}
 
 
 class Lab:
@@ -31,7 +35,7 @@ class Lab:
         self.error = ""
         self.result: dict[str, object] | None = None
         self.sample = "6"
-        self.version = "v6"
+        self.version = "cast"
 
     def snapshot(self) -> dict[str, object]:
         with self.lock:

@@ -13,7 +13,7 @@
     >
     <title>llm-steganography — 3方式の比較</title>
     <link rel="stylesheet" href="./pages/site.css?v=d8c555967215">
-    <script type="module" src="./pages/comparison.js?v=ecf4cecae120"></script>
+    <script type="module" src="./pages/comparison.js?v=018abbbdfa5e"></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">本文へ移動</a>
@@ -70,6 +70,28 @@
             <p>公開デモとローカルの固定候補は同じ語句表を使い、1通に16ビットを載せます。端数は最後の1通で埋めます。Qwen3 は文脈によって1通で運べる量が変わります。</p>
             <p>公開デモはブラウザ用の処理を Node.js の Web Crypto で実行しました。ローカルの2方式は同じ圧縮・暗号方式です。使う鍵は毎回異なります。原文は実際の文字数で表示し、106文字の例は100文字と末尾6文字に分けました。</p>
             <p><a href="./pages/data/chat-comparison.json">結果データ</a> ／ <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/chat-comparison.md">実行条件と再現手順</a></p>
+          </details>
+        </section>
+        <section class="section" id="selection" aria-labelledby="selection-title">
+          <div class="section-heading">
+            <div><p class="kicker">別の場面で試す ／ Qwen3 と語彙表</p><h2 id="selection-title">1通抜けても読める？</h2></div>
+            <p>漫画の登場人物の名前を出し合う会話で、100文字のメモを20通、計441字で送れました。どの1通を抜いても残り19通から復元できました。</p>
+          </div>
+          <div class="tile pilot-panel">
+            <ol class="pilot-steps">
+              <li><span>名前を4人分ずつ提案</span><strong>1通に56ビット</strong><p>役柄に合わせて Qwen3 が名字と名前の頭文字を予測し、語彙表の候補を絞ります。</p></li>
+              <li><span>復元用の情報を追加</span><strong>19通 ＋ 1通</strong><p>最後の1通も名前の提案です。抜けた位置を順に試し、認証に成功するとメモが読めます。</p></li>
+              <li><span>復号できた8案から選択</span><strong>452字 → 441字</strong><p>1案目より11字短くなりました。返信の型や場面を変えた効果と区別して数えます。</p></li>
+            </ol>
+            <p class="pilot-note">数値は100文字の1回目です。役柄や文の型は決まっています。自由な雑談で同じ密度を出せるか、人が読んで自然に感じるかは未確認です。</p>
+          </div>
+          <details class="tile chat-ideas" id="candidates">
+            <summary>候補ごとの字数と復元結果を見る</summary>
+            <div class="chat-actions"><label for="batch">場面と原文</label><select id="batch" disabled></select></div>
+            <p id="batch-status" role="status">実測値を読み込んでいます。</p>
+            <table aria-label="候補ごとの結果"><thead><tr><th scope="col">候補</th><th scope="col">返信</th><th scope="col">重複など</th><th scope="col">復号</th></tr></thead><tbody id="batch-results"></tbody></table>
+            <p>復号できた候補を、500字を超えた分、表現の重複などの件数、字数に1通あたり2を足した値の順で比べました。どれも小さい方を優先します。鎌倉旅行は1通でも抜けると復元できません。</p>
+            <p><a href="./pages/data/chat-selection.json">全候補の記録</a> ／ <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/chat-selection.md">実験条件と再現手順</a> ／ <a href="./model.html">手元で試す</a></p>
           </details>
         </section>
         <section id="conversation" class="section" aria-labelledby="example-heading" hidden>

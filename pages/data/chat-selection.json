@@ -1,0 +1,561 @@
+{
+  "cast": [
+    {
+      "profile": "qwen3-cast-chat-v1",
+      "bits": 1048,
+      "baseline_bits": 1576,
+      "sample_characters": 100,
+      "exact": true,
+      "characters": 441,
+      "outgoing": 20,
+      "recovered": 20,
+      "rejection_checks": 4,
+      "attempts": [
+        {
+          "status": "verified",
+          "characters": 452,
+          "outgoing": 20,
+          "defects": 3
+        },
+        {
+          "status": "verified",
+          "characters": 449,
+          "outgoing": 20,
+          "defects": 2
+        },
+        {
+          "status": "verified",
+          "characters": 454,
+          "outgoing": 20,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 441,
+          "outgoing": 20,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 450,
+          "outgoing": 20,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 447,
+          "outgoing": 20,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 446,
+          "outgoing": 20,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 454,
+          "outgoing": 20,
+          "defects": 4
+        }
+      ],
+      "selected": 4,
+      "search_seconds": 36.51,
+      "sender_seconds": 13.89,
+      "receiver_seconds": 22.62,
+      "sample": "100"
+    },
+    {
+      "profile": "qwen3-cast-chat-v1",
+      "bits": 656,
+      "baseline_bits": 1072,
+      "sample_characters": 48,
+      "exact": true,
+      "characters": 292,
+      "outgoing": 13,
+      "recovered": 13,
+      "rejection_checks": 4,
+      "attempts": [
+        {
+          "status": "verified",
+          "characters": 294,
+          "outgoing": 13,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 287,
+          "outgoing": 13,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 292,
+          "outgoing": 13,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 294,
+          "outgoing": 13,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 293,
+          "outgoing": 13,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 289,
+          "outgoing": 13,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 295,
+          "outgoing": 13,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 290,
+          "outgoing": 13,
+          "defects": 1
+        }
+      ],
+      "selected": 3,
+      "search_seconds": 28.73,
+      "sender_seconds": 12.31,
+      "receiver_seconds": 16.42,
+      "sample": "48"
+    },
+    {
+      "profile": "qwen3-cast-chat-v1",
+      "bits": 288,
+      "baseline_bits": 376,
+      "sample_characters": 6,
+      "exact": true,
+      "characters": 152,
+      "outgoing": 7,
+      "recovered": 7,
+      "rejection_checks": 4,
+      "attempts": [
+        {
+          "status": "verified",
+          "characters": 159,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 157,
+          "outgoing": 7,
+          "defects": 2
+        },
+        {
+          "status": "verified",
+          "characters": 157,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 159,
+          "outgoing": 7,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 155,
+          "outgoing": 7,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 153,
+          "outgoing": 7,
+          "defects": 2
+        },
+        {
+          "status": "verified",
+          "characters": 152,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 154,
+          "outgoing": 7,
+          "defects": 0
+        }
+      ],
+      "selected": 7,
+      "search_seconds": 24.74,
+      "sender_seconds": 12.65,
+      "receiver_seconds": 12.09,
+      "sample": "6"
+    },
+    {
+      "profile": "qwen3-cast-chat-v1",
+      "bits": 328,
+      "baseline_bits": 472,
+      "sample_characters": 9,
+      "exact": true,
+      "characters": 155,
+      "outgoing": 7,
+      "recovered": 7,
+      "rejection_checks": 4,
+      "attempts": [
+        {
+          "status": "verified",
+          "characters": 156,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 159,
+          "outgoing": 7,
+          "defects": 2
+        },
+        {
+          "status": "verified",
+          "characters": 158,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 155,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 160,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 158,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 159,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 162,
+          "outgoing": 7,
+          "defects": 2
+        }
+      ],
+      "selected": 4,
+      "search_seconds": 23.88,
+      "sender_seconds": 11.77,
+      "receiver_seconds": 12.11,
+      "sample": "9"
+    },
+    {
+      "profile": "qwen3-cast-chat-v1",
+      "bits": 424,
+      "baseline_bits": 672,
+      "sample_characters": 19,
+      "exact": true,
+      "characters": 200,
+      "outgoing": 9,
+      "recovered": 9,
+      "rejection_checks": 4,
+      "attempts": [
+        {
+          "status": "verified",
+          "characters": 200,
+          "outgoing": 9,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 200,
+          "outgoing": 9,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 200,
+          "outgoing": 9,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 204,
+          "outgoing": 9,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 204,
+          "outgoing": 9,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 204,
+          "outgoing": 9,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 201,
+          "outgoing": 9,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 201,
+          "outgoing": 9,
+          "defects": 1
+        }
+      ],
+      "selected": 1,
+      "search_seconds": 24.78,
+      "sender_seconds": 11.77,
+      "receiver_seconds": 13.01,
+      "sample": "19"
+    },
+    {
+      "profile": "qwen3-cast-chat-v1",
+      "bits": 600,
+      "baseline_bits": 1024,
+      "sample_characters": 37,
+      "exact": true,
+      "characters": 265,
+      "outgoing": 12,
+      "recovered": 12,
+      "rejection_checks": 4,
+      "attempts": [
+        {
+          "status": "verified",
+          "characters": 268,
+          "outgoing": 12,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 265,
+          "outgoing": 12,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 266,
+          "outgoing": 12,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 265,
+          "outgoing": 12,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 266,
+          "outgoing": 12,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 265,
+          "outgoing": 12,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 263,
+          "outgoing": 12,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 267,
+          "outgoing": 12,
+          "defects": 0
+        }
+      ],
+      "selected": 2,
+      "search_seconds": 28.11,
+      "sender_seconds": 12.37,
+      "receiver_seconds": 15.74,
+      "sample": "37"
+    },
+    {
+      "profile": "qwen3-cast-chat-v1",
+      "bits": 288,
+      "baseline_bits": 400,
+      "sample_characters": 6,
+      "exact": true,
+      "characters": 157,
+      "outgoing": 7,
+      "recovered": 7,
+      "rejection_checks": 4,
+      "attempts": [
+        {
+          "status": "verified",
+          "characters": 158,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 155,
+          "outgoing": 7,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 159,
+          "outgoing": 7,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 157,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 150,
+          "outgoing": 7,
+          "defects": 2
+        },
+        {
+          "status": "verified",
+          "characters": 159,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 161,
+          "outgoing": 7,
+          "defects": 0
+        },
+        {
+          "status": "verified",
+          "characters": 156,
+          "outgoing": 7,
+          "defects": 1
+        }
+      ],
+      "selected": 4,
+      "search_seconds": 24.47,
+      "sender_seconds": 11.55,
+      "receiver_seconds": 12.93,
+      "sample": "tail"
+    },
+    {
+      "profile": "qwen3-cast-chat-v1",
+      "bits": 1048,
+      "baseline_bits": 1576,
+      "sample_characters": 100,
+      "exact": true,
+      "characters": 445,
+      "outgoing": 20,
+      "recovered": 20,
+      "rejection_checks": 4,
+      "attempts": [
+        {
+          "status": "verified",
+          "characters": 450,
+          "outgoing": 20,
+          "defects": 2
+        },
+        {
+          "status": "verified",
+          "characters": 446,
+          "outgoing": 20,
+          "defects": 2
+        },
+        {
+          "status": "verified",
+          "characters": 447,
+          "outgoing": 20,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 448,
+          "outgoing": 20,
+          "defects": 2
+        },
+        {
+          "status": "verified",
+          "characters": 443,
+          "outgoing": 20,
+          "defects": 3
+        },
+        {
+          "status": "verified",
+          "characters": 446,
+          "outgoing": 20,
+          "defects": 2
+        },
+        {
+          "status": "verified",
+          "characters": 443,
+          "outgoing": 20,
+          "defects": 1
+        },
+        {
+          "status": "verified",
+          "characters": 445,
+          "outgoing": 20,
+          "defects": 0
+        }
+      ],
+      "selected": 8,
+      "search_seconds": 36.47,
+      "sender_seconds": 13.78,
+      "receiver_seconds": 22.69,
+      "sample": "100"
+    }
+  ],
+  "kamakura": {
+    "sample": "48",
+    "profile": "qwen3-kamakura-chat-v6",
+    "bits": 656,
+    "selected": 3,
+    "attempts": [
+      {
+        "status": "verified",
+        "characters": 506,
+        "outgoing": 32,
+        "defects": 19,
+        "seconds": 99.2719,
+        "rejection_checks": 4
+      },
+      {
+        "status": "capacity",
+        "settled": 642,
+        "seconds": 31.9254
+      },
+      {
+        "status": "verified",
+        "characters": 467,
+        "outgoing": 36,
+        "defects": 7,
+        "seconds": 94.1612,
+        "rejection_checks": 4
+      }
+    ]
+  }
+}
