@@ -22,7 +22,7 @@ const decoder = el("decoder");
 const receiveStatus = el("receive-progress");
 let samples = {};
 let downloads = [];
-let running = false;
+let running = "";
 let ready = false;
 let active = null;
 
@@ -43,13 +43,15 @@ function sync() {
   el("receive-assets").textContent = assetsHint(decoder.value);
   el("repair-option").hidden = decoder.value !== "cast";
   if (decoder.value !== "cast") el("recover").checked = false;
-  settings.disabled = el("receiver").disabled = !ready || running;
+  settings.disabled = el("receiver").disabled = !ready || Boolean(running);
   run.disabled = !count || count > 100;
   el("decode").disabled = !el("chat-file").files.length || !el("key-file").files.length;
-  for (const id of ["clear", "write-mode", "read-mode"]) el(id).disabled = running;
+  el("check").disabled = el("decode").disabled || el("recover").checked;
+  for (const id of ["clear", "write-mode", "read-mode"]) el(id).disabled = Boolean(running);
   const label = version !== "fixed" && downloads.length ? "取得して会話を作る" : "会話を作る";
-  run.textContent = running ? "処理中…" : label;
-  el("decode").textContent = running ? "処理中…" : "メモを復元";
+  run.textContent = running === "encode" ? "処理中…" : label;
+  el("decode").textContent = running === "decode" ? "処理中…" : "メモを復元";
+  el("check").textContent = running === "check" ? "検査中…" : "耐性テスト";
 }
 
 function switchPanel(receive) {
@@ -182,6 +184,9 @@ function resetSender() {
 }
 
 function resetReceiver() {
+  el("damage").hidden = true;
+  el("damage").open = false;
+  el("damage-rows").replaceChildren();
   el("received").textContent = "";
   el("save-memo").hidden = true;
   el("receive-note").textContent = "認証に成功すると、ここに原文を表示します。鍵とファイルはこのPCで処理します。";
@@ -252,7 +257,7 @@ decoder.onchange = () => {
   resetReceiver();
   sync();
 };
-el("recover").onchange = resetReceiver;
+el("recover").onchange = () => { resetReceiver(); sync(); };
 
 async function files() {
   const chat = el("chat-file").files[0];
@@ -291,16 +296,41 @@ async function request(path, payload, status) {
   }
 }
 
-async function processChat(receive) {
+function showReport(report) {
+  const labels = {
+    loss: "1通欠落（補完なし）", repair: "1通を補って復元", double: "2通欠落",
+    alternative: "別の候補に置換", mixed: "欠落と置換", duplicate: "重複",
+    edit: "文字の変更・削除", boundary: "返信の結合・分割", order: "順序の変更",
+    format: "空白・不可視文字・時刻の挿入", key: "別の鍵",
+  };
+  receiveStatus.className = report.passed === report.total ? "success" : "error";
+  receiveStatus.textContent = "期待どおり " + report.passed + " / " + report.total + " 件";
+  const sizes = [report.outgoing + "通・" + report.characters + "文字", "暗号文と長さ情報 " + report.frame_bits + "ビット"];
+  if (report.padding_bits !== null) sizes.push("端数の埋め合わせ " + report.padding_bits + "ビット");
+  sizes.push(report.parity_bits
+    ? "復元用に最後の1通（" + report.parity_characters + "文字・" + report.parity_bits + "ビット）"
+    : "復元用の返信なし");
+  el("receive-note").textContent = sizes.join("。") + "。";
+  for (const [name, [passed, total]] of Object.entries(report.counts)) {
+    const row = document.createElement("div");
+    row.append(line("dt", labels[name]), line("dd", passed + " / " + total, passed === total ? "" : "error"));
+    el("damage-rows").append(row);
+  }
+  el("damage").hidden = false;
+}
+
+async function processChat(receive, check = false) {
   if (running) return;
-  running = true;
+  running = check ? "check" : receive ? "decode" : "encode";
   if (receive) resetReceiver(); else resetSender();
   sync();
   const status = receive ? receiveStatus : statusLine;
   status.textContent = "準備中…";
   try {
     const payload = receive ? await files() : { text: original.value, version: el("version").value };
-    const result = await request(receive ? "/decode" : "/encode", payload, status);
+    const result = await request("/" + running, payload, status);
+    if (payload.version !== "fixed") downloads = [];
+    if (check) return showReport(result.report);
     if (receive) {
       el("received").textContent = result.restored;
       el("save-memo").hidden = false;
@@ -308,7 +338,6 @@ async function processChat(receive) {
     } else {
       showPair(result);
     }
-    if (payload.version !== "fixed") downloads = [];
     status.className = "success";
     status.textContent = receive ? "認証成功　ファイルから復元しました。" : "認証成功　原文と完全一致しました。";
   } catch (error) {
@@ -316,13 +345,14 @@ async function processChat(receive) {
     status.textContent = error instanceof TypeError || error instanceof SyntaxError
       ? "接続を確認できません。サーバーを確認して再読み込みしてください。" : error.message;
   } finally {
-    running = false;
+    running = "";
     sync();
   }
 }
 
 run.onclick = () => processChat(false);
 el("decode").onclick = () => processChat(true);
+el("check").onclick = () => processChat(true, true);
 
 async function init() {
   try {

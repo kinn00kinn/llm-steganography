@@ -5,7 +5,7 @@ from lsteg.payload.compact_crypto import (
     decode_compact_secure_text_payload,
     encode_compact_secure_text_payload,
 )
-from lsteg.payload.errors import AuthenticationError
+from lsteg.payload.errors import AuthenticationError, PayloadCodecError
 from lsteg.payload.keys import generate_master_key
 
 
@@ -36,3 +36,24 @@ def test_compact_metadata_is_authenticated() -> None:
     tampered = bytes([encoded.frame[0], encoded.frame[1] ^ 1]) + encoded.frame[2:]
     with pytest.raises((AuthenticationError, ValueError)):
         decode_compact_secure_text_payload(tampered, key)
+
+
+@pytest.mark.parametrize("dense", [False, True])
+@pytest.mark.parametrize("text", ["📚", "会議は明日です。\n" * 10, "A" * 100])
+def test_damaged_frame_never_returns_text(text: str, dense: bool) -> None:
+    key = generate_master_key()
+    frame = encode_compact_secure_text_payload(text, key, dense=dense).frame
+    assert decode_compact_secure_text_payload(frame, key, dense=dense) == text
+    with pytest.raises(AuthenticationError):
+        decode_compact_secure_text_payload(frame, generate_master_key(), dense=dense)
+    for end in range(len(frame)):
+        with pytest.raises(PayloadCodecError):
+            decode_compact_secure_text_payload(frame[:end], key, dense=dense)
+    for extra in (b"\0", b"\r\n", frame):
+        with pytest.raises(PayloadCodecError):
+            decode_compact_secure_text_payload(frame + extra, key, dense=dense)
+    # Cover metadata, nonce, ciphertext and tag using the same public decode API.
+    for i, value in enumerate(frame):
+        changed = frame[:i] + bytes([value ^ 1]) + frame[i + 1 :]
+        with pytest.raises(PayloadCodecError):
+            decode_compact_secure_text_payload(changed, key, dense=dense)

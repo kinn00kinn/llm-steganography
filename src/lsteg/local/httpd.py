@@ -260,7 +260,7 @@ class _Handler(BaseHTTPRequestHandler):
             or self.headers.get("X-Chat-Lab") != "1"
         ):
             self._reject_upload(403)
-        elif self.path in {"/encode", "/decode"}:
+        elif self.path in {"/encode", "/decode", "/check"}:
             self._private(server.lab)
         elif self.path not in _RUNS:
             self._reject_upload(404)

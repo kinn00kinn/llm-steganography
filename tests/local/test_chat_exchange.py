@@ -187,3 +187,54 @@ def test_disallow_unsupported_request_shapes() -> None:
         parse_request("/decode", body(version="fixed", key="path"))
     with pytest.raises(BadInput):
         parse_request("/encode", body(version=["fixed"], text="test"))
+
+
+def test_local_check_runs_on_copies_and_returns_only_measurements(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    text = "春の予定🌸"
+    with live(make_lab(tmp_path, monkeypatch)) as server:
+        row = json.loads(call(server, "/encode", body(version="fixed", text=text)))["result"]
+        replies = [out for _, out in row["turns"]]
+        n = len(replies)
+        transcript = "\n".join(replies)
+        data = dict(
+            version="fixed", key=row["key"], transcript=b64(transcript.encode()), recover=False
+        )
+        call(server, "/check", body(**data), 403, Origin="https://example.org")
+        call(server, "/check", body(**(data | {"version": "cast", "recover": True})), 400)
+        events = call(server, "/check", body(**data)).splitlines()
+        final = json.loads(events[-1])["result"]
+        assert set(final) == {"report"}
+        report = final["report"]
+        assert report["total"] == report["passed"] == len(events) - 1
+        assert report["counts"]["alternative"] == report["counts"]["loss"] == [n, n]
+        assert report["parity_bits"] == report["parity_characters"] == 0
+        assert report["frame_bits"] + report["padding_bits"] == n * 16
+        assert report["characters"] == sum(map(len, replies))
+        assert report["padding_bits"] in (0, 8)
+        for event in events:
+            serialized = str(json.loads(event))
+            assert all(
+                word not in serialized
+                for word in (text, row["key"], data["transcript"], replies[0])
+            )
+        assert json.loads(call(server, "/state"))["result"] is None
+        for edit in (transcript[:-1], "\n".join(replies[1:])):
+            result = call(server, "/check", body(**(data | {"transcript": b64(edit.encode())})))
+            assert set(json.loads(result)) == {"error"}
+        for invalid in (b"\xff", b"\n", b"\r", b"\n\n", b"\r\n\r\n"):
+            call(
+                server,
+                "/check",
+                body(**(data | {"transcript": b64(invalid + transcript.encode())})),
+                400,
+            )
+        for separator, suffix, bom in (
+            ("\n", "", ""),
+            ("\r\n", "\r\n", "\ufeff"),
+            ("\n", "\n", ""),
+        ):
+            saved = (bom + separator.join(replies) + suffix).encode()
+            decoded = call(server, "/decode", body(**(data | {"transcript": b64(saved)})))
+            assert json.loads(decoded) == {"result": {"restored": text}}

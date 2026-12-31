@@ -39,13 +39,16 @@ class Receive:
     messages: tuple[str, ...] = field(repr=False)
     key: bytes = field(repr=False)
     recover: bool
+    check: bool = False
 
 
 def export_key(master: bytes) -> str:
     return base64.b64encode(serialize_master_key(master)).decode("ascii")
 
 
-def _decode_files(version: str, transcript: str, encoded_key: str, recover: bool) -> Receive:
+def _decode_files(
+    version: str, transcript: str, encoded_key: str, recover: bool, *, check: bool
+) -> Receive:
     try:
         if len(encoded_key) != 4 * ((MASTER_KEY_FILE_SIZE + 2) // 3):
             raise ValueError
@@ -68,7 +71,7 @@ def _decode_files(version: str, transcript: str, encoded_key: str, recover: bool
         raise BadInput(
             "会話の方式と .txt を確認してください。自分の返信だけを1行ずつ使います。"
         ) from None
-    return Receive(version, messages, master, recover)
+    return Receive(version, messages, master, recover, check)
 
 
 def parse_request(path: str, body: bytes) -> Send | Receive:
@@ -99,14 +102,16 @@ def parse_request(path: str, body: bytes) -> Send | Receive:
                     "名前の相談は圧縮後131バイトまでです。原文を短くするか、固定候補を選んでください。"
                 ) from None
         return Send(version, text)
-    if path == "/decode" and version in VERSIONS:
+    if path in {"/decode", "/check"} and version in VERSIONS:
         if (
             set(data) != {"version", "transcript", "key", "recover"}
             or not isinstance(data["transcript"], str)
             or not isinstance(data["key"], str)
             or type(data["recover"]) is not bool
-            or (data["recover"] and version != "cast")
+            or (data["recover"] and (version != "cast" or path == "/check"))
         ):
             raise BadInput(invalid)
-        return _decode_files(version, data["transcript"], data["key"], data["recover"])
+        return _decode_files(
+            version, data["transcript"], data["key"], data["recover"], check=path == "/check"
+        )
     raise BadInput(invalid)

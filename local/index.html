@@ -108,6 +108,8 @@
             <label id="repair-option"><input type="checkbox" id="recover">1通抜けた場合も復元を試す</label>
             <p class="hint" id="receive-assets"></p>
             <button type="button" id="decode" disabled>メモを復元</button>
+            <button type="button" id="check" disabled>耐性テスト</button>
+            <p class="hint">元の2ファイルを選ぶと、会話のコピーで欠落や書き換えを試せます。「1通抜けた場合も復元を試す」はオフにしてください。鎌倉旅行では推論を繰り返すため時間がかかります。</p>
           </fieldset>
           <p id="receive-progress" role="status" aria-live="polite">同じ組の .txt と .key を選んでください。</p>
         </section>
@@ -116,6 +118,11 @@
           <p id="received" dir="auto"></p>
           <p class="hint" id="receive-note">認証に成功すると、ここに原文を表示します。鍵とファイルはこのPCで処理します。</p>
           <button type="button" id="save-memo" hidden>メモを保存 .txt</button>
+          <details id="damage" hidden>
+            <summary>項目ごとの結果を見る</summary>
+            <p class="hint">期待どおりの件数 / 試行数。「1通を補って復元」だけは元のメモと一致したら合格です。ほかは復号を拒否したら合格です。</p>
+            <dl id="damage-rows"></dl>
+          </details>
         </section>
       </div>
     </div>
