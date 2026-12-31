@@ -11,15 +11,20 @@
   <header><b><span>LS</span> llm-steganography</b><small>●　ローカル実行</small></header>
   <main>
     <p class="eyebrow">日本語のチャット実験</p>
-    <h1>何通の返信で伝わる？</h1>
-    <p class="lead">原文を選んで実行してください。送った返信だけを読み直し、同じ鍵で元の文を取り出せるか確かめます。</p>
-    <div class="grid">
+    <h1>会話にメモを隠す</h1>
+    <p class="lead">自分の文で会話を作り、返信の本文と共有鍵を保存できます。受け取った2つのファイルから、別の画面でもメモを復元できます。</p>
+    <nav class="modes" aria-label="操作を選ぶ">
+      <button id="write-mode" type="button" aria-controls="send-panel" aria-pressed="true">会話を作る</button>
+      <button id="read-mode" type="button" aria-controls="receive-panel" aria-pressed="false">ファイルから復元</button>
+    </nav>
+    <div class="grid" id="send-panel">
       <section class="panel controls">
         <fieldset id="settings" disabled>
-          <legend>埋め込む文を選ぶ</legend>
-          <label>原文<select id="sample" aria-describedby="original"></select></label>
-          <p id="original"></p>
-          <label>実験条件<select id="version">
+          <legend>隠したいメモ</legend>
+          <label>例文<select id="sample"><option value="custom">自分で入力</option></select></label>
+          <textarea id="original" rows="4" aria-label="隠したいメモ" aria-describedby="length" spellcheck="false" autocomplete="off" placeholder="ここに入力するか、上の例文を選んでください"></textarea>
+          <small id="length" aria-live="polite">0 / 100 文字</small>
+          <label>会話の方式<select id="version">
             <option value="cast">名前の相談　8案から選ぶ</option>
             <option value="select">鎌倉旅行　3案から選ぶ</option>
             <option value="v6">v6　Qwen3 と固定候補を比較</option>
@@ -54,7 +59,7 @@
           <summary>実行条件とデータの扱い</summary>
           <p>huihui_ai/qwen3-abliterated:8b-v2-q4_K_M と Ollama 0.30.11 の llama-server を使用します。初回は必要なファイルを取得します。モデルは安全性の調整を弱めた派生版で、不適切な表現が出ることがあります。</p>
           <p>名前の相談では、Qwen3 が役柄ごとに名字と名前の最初の漢字を予測します。語彙表から4人分を選び、1通にまとめます。最大24通のうち1通を復元用に使います。鎌倉旅行では固定した質問と直近3往復から返信を生成します。最大36通、1通64字です。</p>
-          <p>新潟の例は106文字のため、先頭100文字と末尾6文字を独立に試します。鍵は毎回作り直し、実験後に保存しません。メッセージアプリへの送信はありません。</p>
+          <p>新潟の例は106文字のため、先頭100文字と末尾6文字を独立に試します。鍵は生成のたびに作り直します。原文と鍵はこのPCで処理し、保存はご自身で行います。メッセージアプリへの送信はありません。</p>
           <p>目標は自分の送信文の合計400〜500字です。モデルの出力には不自然な表現が残ることがあり、毎回同じ会話にはなりません。</p>
         </details>
       </section>
@@ -64,16 +69,57 @@
           <p class="incoming">学園ものの漫画、放送部の部長は行動派の女の子でどう？名前案ほしい！</p>
           <p class="note">この質問から始まります。復号を確認したら、ここに会話が表示されます。</p>
         </div>
+        <div class="export" id="downloads" hidden>
+          <h2>受け渡すファイル</h2>
+          <p id="pair"></p>
+          <div class="actions">
+            <button id="save-chat" type="button">会話を保存 .txt</button>
+            <button id="save-key" type="button">共有鍵を保存 .key</button>
+          </div>
+          <p class="hint">両方がそろうとメモを読めます。会話と鍵は別々の経路で渡してください。再読み込みすると、保存していない鍵は失われます。</p>
+        </div>
         <details class="export" id="export" hidden>
           <summary>自分の返信だけをコピーする</summary>
-          <p>1行が1通です。改行と順番を保ってください。この実験の鍵は保存しないため、後から別の画面で復号することはできません。</p>
+          <p>1行が1通です。改行と順番を保ってください。</p>
           <textarea id="lines" aria-label="1行に1通の送信文" rows="7" readonly></textarea>
           <button id="copy" type="button">返信をコピー</button>
           <small id="copied" role="status"></small>
         </details>
       </section>
     </div>
-    <footer>終了するには、起動したターミナルで Ctrl+C を押してください。</footer>
+    <div id="receive-panel" hidden>
+      <div class="grid">
+        <section class="panel controls">
+          <fieldset id="receiver" disabled>
+            <legend>受け取ったファイル</legend>
+            <label class="file">返信の本文 .txt<input type="file" id="chat-file" accept=".txt,text/plain"></label>
+            <label class="file">共有鍵 .key<input type="file" id="key-file" accept=".key"></label>
+            <label>会話の方式<select id="decoder">
+              <option value="cast">名前の相談</option>
+              <option value="fixed">固定候補（LLMなし）</option>
+              <option value="v6">鎌倉旅行（3案選択・v6）</option>
+              <option value="v5">鎌倉旅行 v5</option>
+              <option value="v4">鎌倉旅行 v4</option>
+              <option value="v3">鎌倉旅行 v3</option>
+              <option value="v2">鎌倉旅行 v2</option>
+              <option value="v1">鎌倉旅行 v1</option>
+            </select></label>
+            <p class="hint" id="detected">ファイル名から方式を選びます。名前を変更した場合は、作成時の方式を指定してください。</p>
+            <label id="repair-option"><input type="checkbox" id="recover">1通抜けた場合も復元を試す</label>
+            <p class="hint" id="receive-assets"></p>
+            <button type="button" id="decode" disabled>メモを復元</button>
+          </fieldset>
+          <p id="receive-progress" role="status" aria-live="polite">同じ組の .txt と .key を選んでください。</p>
+        </section>
+        <section class="panel controls recovered">
+          <h2>復元したメモ</h2>
+          <p id="received" dir="auto"></p>
+          <p class="hint" id="receive-note">認証に成功すると、ここに原文を表示します。鍵とファイルはこのPCで処理します。</p>
+          <button type="button" id="save-memo" hidden>メモを保存 .txt</button>
+        </section>
+      </div>
+    </div>
+    <footer><button class="clear" type="button" id="clear">入力と結果を消す</button> 終了するには、起動したターミナルで Ctrl+C を押してください。</footer>
   </main>
 </body>
 </html>

@@ -28,7 +28,7 @@ Set-Location llm-steganography
    なければ配布 ZIP の SHA-256 を確認して取得する。Python 3.12.10 と uv.lock の依存を用意し、
    [local_chat.py](../scripts/local_chat.py) が 127.0.0.1 の空きポートで待ち受ける。
    ブラウザが開かなければ端末に出た URL を開く。自動で開かない設定は `.\start-chat.cmd --no-browser`。
-2. 原文と実験条件を選ぶ。初期値は「名前の相談」。鎌倉旅行の単発試験では v1〜v6 のいずれかを選ぶ。実行ボタンを押すと不足分だけを取得する。固定候補のみの場合は取得しない。
+2. 原文を入力するか例文を選び、会話の方式を決める。[会話と鍵の保存・復元手順](chat-selection.md#local-files)に従って別の画面でも確認できる。初期値は「名前の相談」。鎌倉旅行の単発試験では v1〜v6 のいずれかを選ぶ。実行ボタンを押すと不足分だけを取得する。固定候補のみの場合は取得しない。
    [モデル](https://ollama.com/huihui_ai/qwen3-abliterated:8b-v2-q4_K_M) は
    `huihui_ai/qwen3-abliterated:8b-v2-q4_K_M` の GGUF 約5.0 GB。
    安全性の調整を弱めた派生版のため、不適切な表現が出ることがある。
@@ -38,7 +38,7 @@ Set-Location llm-steganography
    Ollama があれば事前に `ollama pull huihui_ai/qwen3-abliterated:8b-v2-q4_K_M` でも取得できる。
    タグが更新されていた場合も [固定した SHA-256](../src/lsteg/local/assets.py) のファイルを使う。
 3. 自動取得したファイルは `artifacts/chat/` に保存する。失敗時は接続・容量・GPU の空きを確認し、
-   再試行する。取得済みの GGUF は起動のたびに照合する。実験結果はメモリ内だけに保持する。
+   再試行する。取得済みの GGUF は起動のたびに照合する。画面で保存したファイルの管理は利用者が行う。起動時の uv キャッシュは、環境変数で指定がなければリポジトリ内の `artifacts/uv-cache` を使う。
    次回は `start-chat.cmd` をダブルクリック。終了は端末で Ctrl+C。進行中の処理があれば終了を待つ。
 
 ## 圧縮と計測

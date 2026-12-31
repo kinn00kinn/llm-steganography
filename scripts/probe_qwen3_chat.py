@@ -54,6 +54,7 @@ def run_probe(
     progress: Callable[[str], None] | None = None,
     *,
     version: str = "v1",
+    master: bytes | None = None,
     on_bits: Callable[[int, int], None] | None = None,
 ) -> tuple[dict[str, object], tuple[str, ...], str]:
     """Share the same experiment with the local UI, exposing no unverified text."""
@@ -65,7 +66,7 @@ def run_probe(
             progress(f"返信を生成中　{settled} / {total} ビット確定")
 
     profile = chat_profile(version=version)
-    key = generate_master_key()
+    key = generate_master_key() if master is None else master
     start = time.perf_counter()
     if progress:
         progress("モデルの照合と起動")
