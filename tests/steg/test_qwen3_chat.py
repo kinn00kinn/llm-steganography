@@ -7,7 +7,8 @@ import pytest
 
 from lsteg.model.ollama_api import OllamaLogprobResponse, OllamaRequestMetrics, OllamaTokenCandidate
 from lsteg.payload import generate_master_key
-from lsteg.steg.compact_cover import InvalidCoverError
+from lsteg.reporting.chat_robustness import check_chat
+from lsteg.steg.compact_cover import InvalidCoverError, transport_bits
 from lsteg.steg.ollama_direct import OllamaDirectCapacityError
 from lsteg.steg.qwen3_chat import (
     BRIEF_PROFILE,
@@ -173,3 +174,22 @@ def test_v5_downweights_long_tail_after_filtering() -> None:
     )
     assert "人名を作らない" in backend.prompts[0]
     assert [c.logprob for c in response.candidates[:6]] == [-2, -3, -4, -5, -6, -11]
+
+
+@pytest.mark.parametrize("version", ["v1", "v2", "v3", "v4", "v5", "v6"])
+def test_chat_damage_report_replays_each_profile(version: str) -> None:
+    key = generate_master_key()
+    text = "明日は晴れ。"
+    messages = encode_chat(ScriptedModel(), text, key, version=version)
+    profile = chat_profile(version=version)
+    report = check_chat(
+        messages,
+        key,
+        lambda m, k, _: decode_chat(ScriptedModel(), m, k, version=version),
+        lambda t: transport_bits(t, profile),
+        lambda _: None,
+        cast=False,
+    )
+    assert report["padding_bits"] is None and report["parity_bits"] == 0
+    assert report["frame_bits"] == transport_bits(text, profile)
+    assert report["passed"] == report["total"], report["counts"]

@@ -104,3 +104,31 @@ test("chat-v2 transmits every UTF-8 byte, including the last six characters", as
     await assert.rejects(decodeExample(messages, key, model), { name: "OperationError" });
   }
 });
+
+
+test("chat-v2 rejects missing, duplicated, edited and reordered replies", async () => {
+  const key = newMaster();
+  const text = "明日🌸\n集合";
+  const { messages } = await send(text, key, model, "chat-v2");
+  const read = rows => receive(rows, key, model, "chat-v2");
+  const n = messages.length;
+  for (const i of [0, Math.floor(n / 2), n - 1]) {
+    const line = messages[i];
+    const row = model[i % model.length];
+    const [first] = parse(line, row);
+    const words = row.choices[0];
+    const changed = words[(first + 1) % words.length] + line.slice(words[first].length);
+    assert.notDeepEqual(parse(changed, row), parse(line, row));
+    for (const parts of [[], [line, line], [changed], [line.slice(1)], [" " + line],
+      [line + "\u200b"], ["12:34 " + line], [line.slice(0, 1), line.slice(1)]]) {
+      await assert.rejects(read(messages.toSpliced(i, 1, ...parts)));
+    }
+    const j = Math.min(i, n - 2);
+    const [a, b] = messages.slice(j, j + 2);
+    await assert.rejects(read(messages.toSpliced(j, 2, b, a)));
+    await assert.rejects(read(messages.toSpliced(j, 2, a + b)));
+    await assert.rejects(read(messages.toSpliced(j, 2)));
+  }
+  await assert.rejects(receive(messages, newMaster(), model, "chat-v2"));
+  assert.equal((await read(messages)).text, text);
+});

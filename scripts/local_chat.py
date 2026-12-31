@@ -19,10 +19,13 @@ from lsteg.local.samples import SAMPLES
 from lsteg.local.selection import Trial, choose_chat
 from lsteg.model.qwen3_local import Qwen3Source
 from lsteg.payload import generate_master_key
+from lsteg.payload.compact_crypto import compact_frame_size
+from lsteg.reporting.chat_robustness import Reader, check_chat
 from lsteg.steg.cast_chat import decode_cast
 from lsteg.steg.cast_script import ROLES
-from lsteg.steg.fixed_chat import decode_fixed, phrasebook
-from lsteg.steg.qwen3_chat import INCOMING, decode_chat
+from lsteg.steg.compact_cover import transport_bits
+from lsteg.steg.fixed_chat import PhraseRow, decode_fixed, phrasebook
+from lsteg.steg.qwen3_chat import INCOMING, chat_profile, decode_chat
 
 ROOT = Path(__file__).resolve().parents[1]
 VOCABULARY = ROOT / "pages/data/chat-v1.json"
@@ -49,7 +52,7 @@ def generate(
             assets.server, assets.model, True, secret, update, version=wire, master=master
         )
 
-    questions = INCOMING
+    questions: tuple[str, ...] = INCOMING
     if version == "cast":
         metrics, messages, restored = cast_batch(builder(assets), secret, progress, master=master)
         questions = tuple(q for q, _ in ROLES)
@@ -68,18 +71,40 @@ def generate(
     return result
 
 
-def receive(assets: Assets, request: Receive, progress: Progress) -> str:
+def receive(assets: Assets, request: Receive, progress: Progress) -> dict[str, object]:
     version, messages, key = request.version, request.messages, request.key
+
+    def run(read: Reader, book: tuple[PhraseRow, ...] = ()) -> dict[str, object]:
+        if not request.check:
+            return {"restored": read(messages, key, request.recover)}
+
+        def bit_count(text: str) -> int:
+            if version in ("cast", "fixed"):
+                return compact_frame_size(text, dense=True) * 8
+            return transport_bits(text, chat_profile(version=version))
+
+        report = check_chat(
+            messages,
+            key,
+            read,
+            bit_count,
+            progress,
+            cast=version == "cast",
+            book=book,
+        )
+        return {"report": report}
+
     if version == "fixed":
-        return decode_fixed(phrasebook(VOCABULARY.read_bytes()), messages, key)
+        book = phrasebook(VOCABULARY.read_bytes())
+        return run(lambda m, k, _: decode_fixed(book, m, k), book)
     progress("モデルの照合と起動")
     if version == "cast":
-        n = min(len(messages) + int(request.recover), len(ROLES))
+        n = min(len(messages) + int(request.recover or request.check), len(ROLES))
         tables = builder(assets)(n, progress)
-        return decode_cast(tables, messages, key, recover=request.recover)
+        return run(lambda m, k, recover: decode_cast(tables, m, k, recover=recover))
     with server(assets.server, assets.model) as conn:
         progress("返信の本文からメモを復号中")
-        return decode_chat(Qwen3Source(conn), messages, key, version=version)
+        return run(lambda m, k, _: decode_chat(Qwen3Source(conn), m, k, version=version))
 
 
 def make_lab(assets: Assets) -> Lab:
@@ -89,7 +114,7 @@ def make_lab(assets: Assets) -> Lab:
     def exchange(request: Send | Receive, progress: Progress) -> dict[str, object]:
         if isinstance(request, Send):
             return generate(assets, request.text, request.version, progress, export=True)
-        return {"restored": receive(assets, request, progress)}
+        return receive(assets, request, progress)
 
     return Lab(assets, experiment, exchange)
 

@@ -16,6 +16,8 @@ from lsteg.local.selection import Progress
 from lsteg.local.transcript import lines, parse_lines
 from lsteg.model.ollama_api import OllamaLogprobResponse, OllamaRequestMetrics, OllamaTokenCandidate
 from lsteg.payload import generate_master_key
+from lsteg.payload.compact_crypto import compact_frame_size
+from lsteg.reporting.chat_robustness import check_chat
 from lsteg.steg.cast_chat import (
     Role,
     cast_tables,
@@ -156,3 +158,42 @@ def test_full_selection_uses_separate_models_and_does_not_log_keys() -> None:
     assert not any(
         s in json.dumps(metrics, ensure_ascii=False) for s in (secret, master.hex(), *replies)
     )
+
+
+@pytest.mark.parametrize("text", ["A", "明日の18時に駅前で。📚\n集合。"])
+def test_report_exercises_all_erasures_and_valid_word_changes(text: str) -> None:
+    key = generate_master_key()
+    messages = encode_cast(cast_tables(Predictor(), rows_for(text)), text, key)
+    n = len(messages)
+    receiver = cast_tables(Predictor(), n + 1)
+    report = check_chat(
+        messages,
+        key,
+        lambda m, k, r: decode_cast(receiver, m, k, recover=r),
+        lambda t: 8 * compact_frame_size(t, dense=True),
+        lambda _: None,
+        cast=True,
+    )
+    counts = report["counts"]
+    assert isinstance(counts, dict)
+    for kind in ("loss", "repair", "alternative"):
+        assert counts[kind] == [n, n]
+    pairs = n * (n - 1) // 2
+    assert counts["double"] == [pairs, pairs]
+    assert counts["mixed"] == [3, 3]
+    assert report["total"] == report["passed"]
+    assert report["parity_bits"] == 56
+    assert report["parity_characters"] == len(messages[-1])
+    assert report["padding_bits"] == (n - 1) * 56 - 8 * compact_frame_size(text, dense=True)
+
+
+def test_report_marks_false_acceptance_and_inexact_recovery_as_failures() -> None:
+    key = generate_master_key()
+    messages = encode_cast(cast_tables(Predictor(), 8), "a", key)
+
+    def broken_reader(rows: tuple[str, ...], master: bytes, repair: bool) -> str:
+        return "wrong" if repair and len(rows) < len(messages) else "a"
+
+    report = check_chat(messages, key, broken_reader, lambda _: 31 * 8, lambda _: None, cast=True)
+    assert report["passed"] == 0
+    assert report["total"]

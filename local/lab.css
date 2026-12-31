@@ -47,7 +47,8 @@ footer { margin-block: 2rem; }
 .modes, .actions { display: flex; gap: .5rem; }
 .modes { max-width: 32rem; margin-top: 1.4rem; }
 .actions button, .modes button { padding: .72rem .4rem; font-size: .94rem; }
-.modes button[aria-pressed=false], #save-key, .clear { color: #121916; background: white; border: 1px solid #84948a; }
+.modes button[aria-pressed=false], #save-key, #check, .clear { color: #121916; background: white; border: 1px solid #84948a; }
+#check { margin-top: .6rem; }
 button:disabled { opacity: .55; cursor: default; }
 button:not(:disabled):hover { background: #185333; color: white; }
 .clear { width: auto; font-size: .9rem; margin-right: .45rem; padding: .45rem .8rem; }
