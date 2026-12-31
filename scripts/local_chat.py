@@ -9,6 +9,7 @@ from pathlib import Path
 from probe_qwen3_chat import run_probe
 
 from lsteg.local.assets import Assets
+from lsteg.local.fixed import fixed_trial
 from lsteg.local.httpd import Lab, LocalServer, Progress
 from lsteg.local.samples import SAMPLES
 from lsteg.steg.qwen3_chat import INCOMING
@@ -23,6 +24,9 @@ def main() -> None:
     assets = Assets.discover(ROOT / "artifacts/chat")
 
     def experiment(sample: str, version: str, progress: Progress) -> dict[str, object]:
+        vocabulary = ROOT / "pages/data/chat-v1.json"
+        if version == "fixed":
+            return fixed_trial(vocabulary, SAMPLES[sample])
         metrics, messages, restored = run_probe(
             assets.server,
             assets.model,
@@ -32,6 +36,7 @@ def main() -> None:
             version=version,
         )
         return {
+            "control": fixed_trial(vocabulary, SAMPLES[sample]) if version == "v6" else None,
             "metrics": metrics,
             "restored": restored,
             "turns": list(zip(INCOMING[: len(messages)], messages, strict=True)),

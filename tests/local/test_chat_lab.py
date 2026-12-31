@@ -122,8 +122,8 @@ def test_loopback_lab(tmp_path: Path) -> None:
             finish()
             assert json.loads(request("/state", 200))["result"] == {"length": 19, "version": "v2"}
             request("/run/v3/106", 404, "POST", **headers)
-            request("/run/v6/37", 404, "POST", **headers)
-            for version in ("v3", "v4", "v5"):
+            request("/run/v7/37", 404, "POST", **headers)
+            for version in ("v3", "v4", "v5", "v6", "fixed"):
                 for key in ("37", "48", "100", "tail"):
                     request(f"/run/{version}/{key}", 202, "POST", **headers)
                     finish()

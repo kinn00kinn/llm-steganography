@@ -62,6 +62,9 @@ class OllamaDirectConfig:
     min_candidates: int = 2
     stability_confirmations: int = 2
     stability_max_queries: int = 4
+    new_weighting: Callable[[], Callable[[list[bytes], FrequencyTable], FrequencyTable]] | None = (
+        None
+    )
 
     def __post_init__(self) -> None:
         if not 2 <= self.top_logprobs <= OLLAMA_TOP_LOGPROBS_MAX:
@@ -228,6 +231,7 @@ def hide_bytes_ollama(
     candidate_sum = 0
     metrics: list[OllamaRequestMetrics] = []
 
+    adjust = cfg.new_weighting() if cfg.new_weighting else None
     for position in range(max_steps):
         raw_context = raw_prompt_prefix + fixed_cover_prefix + continuation.decode("utf-8")
         response = settled_next_token_candidates(
@@ -236,6 +240,8 @@ def hide_bytes_ollama(
             config=cfg,
         )
         candidates, table = build_ollama_frequency_table(response.candidates, config=cfg)
+        if adjust:
+            table = adjust(candidates, table)
         candidates, table = keyed_byte_candidate_permutation(
             candidates,
             table,
@@ -316,6 +322,7 @@ def extract_bytes_ollama(
     encoder = RangeEncoder()
     position = 0
 
+    adjust = cfg.new_weighting() if cfg.new_weighting else None
     while remaining:
         raw_context = raw_prompt_prefix + fixed_cover_prefix + continuation.decode("utf-8")
         response = settled_next_token_candidates(
@@ -324,6 +331,8 @@ def extract_bytes_ollama(
             config=cfg,
         )
         candidates, table = build_ollama_frequency_table(response.candidates, config=cfg)
+        if adjust:
+            table = adjust(candidates, table)
         candidates, table = keyed_byte_candidate_permutation(
             candidates,
             table,
@@ -385,6 +394,7 @@ def sample_ollama_cover(
     cfg = config or OllamaDirectConfig()
     rng = random.Random(seed)
     continuation = bytearray()
+    adjust = cfg.new_weighting() if cfg.new_weighting else None
     for _ in range(steps):
         raw_context = raw_prompt_prefix + fixed_cover_prefix + continuation.decode("utf-8")
         response = settled_next_token_candidates(
@@ -393,6 +403,8 @@ def sample_ollama_cover(
             config=cfg,
         )
         candidates, table = build_ollama_frequency_table(response.candidates, config=cfg)
+        if adjust:
+            table = adjust(candidates, table)
         symbol = table.symbol_for(rng.randrange(table.total))
         continuation.extend(candidates[symbol])
     _append_tail(

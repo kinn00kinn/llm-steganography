@@ -41,3 +41,6 @@ footer { margin-block: 2rem; }
   header { flex-wrap: wrap; font-size: .88rem; }
   label { font-size: .93rem; }
 }
+.export { padding: 1rem; }
+#lines { width: 100%; font: inherit; }
+summary { cursor: pointer; }

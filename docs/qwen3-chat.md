@@ -1,5 +1,7 @@
 # Qwen3 8B での複数ターン会話試験
 
+最新の実験条件は [v6 と固定候補の比較](chat-comparison.md) を参照。以下は主に v1〜v5 の記録。
+
 ## 何を試すか
 
 友達と土曜の鎌倉行きを相談する。相手の発話はあらかじめ用意した36通までの質問列。
@@ -26,7 +28,7 @@ Set-Location llm-steganography
    なければ配布 ZIP の SHA-256 を確認して取得する。Python 3.12.10 と uv.lock の依存を用意し、
    [local_chat.py](../scripts/local_chat.py) が 127.0.0.1 の空きポートで待ち受ける。
    ブラウザが開かなければ端末に出た URL を開く。自動で開かない設定は `.\start-chat.cmd --no-browser`。
-2. 原文と v1〜v5 のいずれかを選ぶ。初期値は v2。実行ボタンを押すと不足分だけを取得する。
+2. 原文と v1〜v6 のいずれかを選ぶ。初期値は v6。実行ボタンを押すと不足分だけを取得する。固定候補のみの場合は取得しない。
    [モデル](https://ollama.com/huihui_ai/qwen3-abliterated:8b-v2-q4_K_M) は
    `huihui_ai/qwen3-abliterated:8b-v2-q4_K_M` の GGUF 約5.0 GB。
    安全性の調整を弱めた派生版のため、不適切な表現が出ることがある。
@@ -82,7 +84,7 @@ uv run python scripts/probe_qwen3_chat.py --server $server --model $model --samp
 uv run python scripts/probe_qwen3_chat.py --server $server --model $model --sample 37 --negative --wide
 ```
 
-CLI の既定は v1。`--version v4` のように v1〜v5 を指定する。従来の `--dense` は v2、
+CLI の既定は v1。`--version v6` のように v1〜v6 を指定する。従来の `--dense` は v2、
 `--wide` は v3 の別名として利用できる。ローカルサイトでは常に
 `--negative` 相当を実行する。指定できる原文は `6`、`9`、`19`、`37`、`48`、`100`、`tail`。
 新潟の例は `100` が先頭100文字、`tail` が末尾6文字。別の鍵と会話で独立に試す。

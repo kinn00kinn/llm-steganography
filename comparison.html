@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="日本語のチャットに短い言葉を埋め込み、復元する実験。ブラウザで試せる会話デモと、ローカルLLMの研究結果を公開しています。"
+    >
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    >
+    <title>llm-steganography — 3方式の比較</title>
+    <link rel="stylesheet" href="./pages/site.css?v=d8c555967215">
+    <script type="module" src="./pages/comparison.js?v=ecf4cecae120"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">本文へ移動</a>
+
+    <header class="site-header">
+      <nav class="header-inner" aria-label="メインナビゲーション">
+        <a class="brand" href="./" aria-label="トップページへ">
+          <span class="brand-mark" aria-hidden="true">LS</span>
+          <span>llm-steganography</span>
+        </a>
+        <div class="header-links">
+          <a href="./#chat">会話デモ</a>
+          <a href="./comparison.html">方式比較</a>
+          <a href="./model.html">実モデル</a>
+          <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">
+            GitHub <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main-content" class="comparison-page">
+      <div id="comparison-page">
+
+        <section aria-labelledby="comparison-title">
+          <div class="section-heading">
+            <div><p class="kicker">実験記録 ／ 2026.12.31</p><h1 id="comparison-title">同じメモを3通りで送る</h1></div>
+            <p>48文字のメモを送った2回の実験で、Qwen3 は426字と455字、同じ圧縮を使う固定候補は1,060字と1,059字でした。ここでは実測値を読み込んで表示します。</p>
+          </div>
+          <p id="notice" role="status">比較表を読み込んでいます。JavaScript が必要です。</p>
+          <div class="tile pilot-panel" id="records" hidden>
+            <div class="pilot-checks">
+              <div class="chat-actions"><label for="sample">原文と試行</label><select id="sample"></select></div>
+              <p id="sample-text"></p>
+              <p id="storage"></p>
+            </div>
+            <table aria-label="同じ原文で比べた実測結果" aria-describedby="basis">
+              <thead><tr><th scope="col">方式</th><th scope="col">公開デモ<br>圧縮なし</th><th scope="col">固定候補<br>圧縮あり</th><th scope="col">Qwen3 v6<br>圧縮あり</th></tr></thead>
+              <tbody id="results-body"></tbody>
+            </table>
+            <div class="pilot-checks" aria-live="polite">
+              <p id="summary"></p><p id="repeat"></p>
+              <p id="basis">字数は自分の返信の合計です。所要時間には暗号化・復号と拒否試験を含みます。Qwen3 はモデルの照合と2回の起動も含みます。</p>
+            </div>
+          </div>
+          <details class="tile chat-ideas" id="checks">
+            <summary>本文を変えたり、1通なくしたりすると？</summary>
+            <p>原文と完全に一致することを確かめた後、別の鍵、最後の1通の欠落、先頭2通の交換、冒頭の1文字の変更を試しました。4つとも拒否すれば「4 / 4」です。</p>
+            <p>変更を検出しても、失った文字は復元できません。元の返信をそろえて再送する必要があります。すべての書き換えを検出できる保証もありません。</p>
+          </details>
+          <details class="tile chat-ideas">
+            <summary>圧縮率と送信字数の読み方</summary>
+            <p>圧縮による削減率は、暗号化前の本文が UTF-8 に比べて何％小さくなったかを示します。送信字数は、暗号化したデータをチャットの本文で表すのに必要だった文字数です。</p>
+            <p>公開デモとローカルの固定候補は同じ語句表を使い、1通に16ビットを載せます。端数は最後の1通で埋めます。Qwen3 は文脈によって1通で運べる量が変わります。</p>
+            <p>公開デモはブラウザ用の処理を Node.js の Web Crypto で実行しました。ローカルの2方式は同じ圧縮・暗号方式です。使う鍵は毎回異なります。原文は実際の文字数で表示し、106文字の例は100文字と末尾6文字に分けました。</p>
+            <p><a href="./pages/data/chat-comparison.json">結果データ</a> ／ <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/chat-comparison.md">実行条件と再現手順</a></p>
+          </details>
+        </section>
+        <section id="conversation" class="section" aria-labelledby="example-heading" hidden>
+          <div class="section-heading">
+            <div><p class="kicker">48文字の例 ／ 1回目</p><h2 id="example-heading">実際の返信を読み比べる</h2></div>
+            <p>固定候補はパン屋巡り、Qwen3 は鎌倉旅行の相談です。質問と話題が違うため、日本語の優劣を直接判定する試験にはなりません。</p>
+          </div>
+          <div class="tile pilot-panel">
+            <div class="pilot-checks">
+              <div class="chat-actions"><label for="method">会話を選ぶ</label><select id="method"></select><span id="example-count"></span></div>
+            </div>
+            <div class="chat-thread" id="examples" role="region" aria-label="返信の全文。左が相手、右が自分" tabindex="0"></div>
+            <div class="pilot-checks">
+              <p>固定候補では、19通目に最初の質問が再び出ます。Qwen3 は28通のうち25通が「！」で終わり、「由比ヶ浜までスグん！」のように意味が取りづらい返信もありました。</p>
+              <p>いずれも生成したままの文章です。秘密への気づきやすさや、人が読んだときの自然さは今回採点していません。</p>
+            </div>
+          </div>
+        </section>
+        <div class="intro-actions"><a href="./#chat">ブラウザで試す</a><a class="primary-action" href="./model.html">手元のPCで比べる</a><a href="./#boundaries">返信の区切り方</a></div>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <span>公開用の架空サンプルのみを掲載しています。</span>
+        <div>
+          <a href="./pages/data/phase-results.json">結果JSON</a>
+          <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/SECURITY.md">Security</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

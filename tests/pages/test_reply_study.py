@@ -71,7 +71,7 @@ def test_published_ratings_and_entropy(tmp_path: Path) -> None:
 
 
 def test_review_uses_local_evidence_and_versioned_assets() -> None:
-    for name in ("index.html", "review.html", "model.html"):
+    for name in ("index.html", "review.html", "model.html", "comparison.html"):
         page = (ROOT / name).read_text(encoding="utf-8")
         assets = re.findall(r"\./(pages/[\w.-]+)\?v=([a-f0-9]+)", page)
         assert assets
