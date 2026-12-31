@@ -1369,3 +1369,34 @@ footer {
   .archive .section { scroll-margin-top: 7rem; }
   .chat-ideas .pilot-checks { padding-inline: 0; }
 }
+
+#chat-lines {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 0.9rem;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  padding: 0.5rem;
+}
+#boundaries pre {
+  font: inherit;
+  white-space: pre-wrap;
+  padding: 0.7rem;
+  border-left: 4px solid var(--ink);
+  background: var(--green);
+}
+#records table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+#records th, #records td {
+  text-align: center;
+  font-size: clamp(0.77rem, 2vw, 1rem);
+  padding: 0.66rem 0.12rem;
+  border-block: 1px solid var(--soft-line);
+  overflow-wrap: anywhere;
+}
+#records thead, #records tbody td:last-child { background: var(--green); }
+#records .pilot-checks, #conversation .pilot-checks { padding-block: 1rem; }
+#records .chat-actions, #conversation .chat-actions { margin-block: 0.3rem; }
+#comparison-page .pilot-checks p { margin-block: 0.5rem; }
+#summary { font-weight: 700; }
+#comparison-page [hidden] { display: none; }

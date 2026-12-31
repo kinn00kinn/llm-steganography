@@ -82,7 +82,7 @@ async function startDemo() {
   const controls = byId("chat-controls");
   const senderHash = byId("sender-hash");
   const receiverHash = byId("receiver-hash");
-  const operations = ["generate", "edit", "wrong", "restore", "drop", "swap", "verify"];
+  const operations = ["generate", "edit", "wrong", "restore", "drop", "swap", "verify", "join"];
   let model, session;
 
   // Fault injection exclusively changes the input, never the reported outcome.
@@ -96,6 +96,10 @@ async function startDemo() {
       nodes[0].classList.add("altered");
     } else if (action === "drop") {
       nodes[0].remove();
+    } else if (action === "join") {
+      nodes[0].textContent += nodes[1].textContent;
+      nodes[0].classList.add("altered");
+      nodes[1].remove();
     } else if (action === "swap") {
       const first = nodes[0].textContent;
       nodes[0].textContent = nodes[1].textContent;
@@ -109,6 +113,7 @@ async function startDemo() {
     controls.disabled = true;
     status.textContent = "検証中…";
     receiverHash.textContent = "未確認";
+    byId("chat-lines").value = "";
     byId("chat-time").textContent = "—";
     try {
       if (action === "generate") {
@@ -135,6 +140,7 @@ async function startDemo() {
       }
       if (action !== "verify") simulate(action);
       const messages = Array.from(transcript.querySelectorAll(".outgoing"), p => p.textContent);
+      byId("chat-lines").value = messages.join("\n");
       const count = [...messages.join("")].length;
       byId("chat-count").textContent = `送信${messages.length}通・計${count}字 ／ ${messages.length * 16}ビット分`
         + (count > 500 ? `（目標上限を${count - 500}字超過）` : "（目標400〜500字）");

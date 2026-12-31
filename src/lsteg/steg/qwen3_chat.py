@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 
 from lsteg.model.ollama_api import OllamaLogprobResponse
 from lsteg.model.qwen3_local import CONTEXT
+from lsteg.steg.chat_rate import ChatRate
 from lsteg.steg.compact_cover import (
     CoverProfile,
     InvalidCoverError,
@@ -86,12 +87,18 @@ FOCUSED_PROFILE = replace(
     revision="qwen3-kamakura-chat-v5",
     config=replace(BRIEF_PROFILE.config, temperature=2.15),
 )
+ADAPTIVE_PROFILE = replace(
+    BRIEF_PROFILE,
+    revision="qwen3-kamakura-chat-v6",
+    config=replace(BRIEF_PROFILE.config, new_weighting=ChatRate),
+)
 CHAT_PROFILES = {
     "v1": PROFILE,
     "v2": DENSE_PROFILE,
     "v3": WIDE_PROFILE,
     "v4": BRIEF_PROFILE,
     "v5": FOCUSED_PROFILE,
+    "v6": ADAPTIVE_PROFILE,
 }
 
 
@@ -156,7 +163,7 @@ class _ChatSource:
         self, raw_prompt: str, *, top_logprobs: int, num_ctx: int, keep_alive: str
     ) -> OllamaLogprobResponse:
         focused = self.profile is FOCUSED_PROFILE
-        brief = self.profile is BRIEF_PROFILE
+        brief = self.profile is BRIEF_PROFILE or self.profile is ADAPTIVE_PROFILE
         system = _FOCUSED_SYSTEM if focused else _BRIEF_SYSTEM if brief else _SYSTEM
         result = self.backend.next_token_candidates(
             self.prompt_builder(raw_prompt) if self.prompt_builder else _prompt(raw_prompt, system),

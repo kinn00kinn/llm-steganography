@@ -13,6 +13,7 @@ from pathlib import Path
 from qwen3_cover import server
 
 from lsteg.local.samples import SAMPLES
+from lsteg.local.transcript import lines, parse_lines, verify_rejections
 from lsteg.model.qwen3_local import Qwen3Source
 from lsteg.payload import generate_master_key
 from lsteg.steg.compact_cover import InvalidCoverError, transport_bits
@@ -29,26 +30,20 @@ from lsteg.steg.qwen3_chat import (
 
 def receive(executable: Path, model: Path, negative: bool, version: str) -> None:
     key = sys.stdin.buffer.read(32)
-    messages = tuple(json.loads(sys.stdin.buffer.read()))
+    messages = parse_lines(sys.stdin.buffer.read().decode("utf-8"))
     with server(executable, model) as conn:
         source = Qwen3Source(conn)
         restored = decode_chat(source, messages, key, version=version)
+        checks = 0
         if negative:
-            if len(messages) < 2 or messages[0] == messages[1]:
-                raise RuntimeError("cannot test swapping two distinct messages")
-            cases = [
-                (generate_master_key(), messages),
-                (key, messages[:-1]),
-                (key, (messages[1], messages[0], *messages[2:])),
-            ]
-            for test_key, text in cases:
-                try:
-                    decode_chat(Qwen3Source(conn), text, test_key, version=version)
-                except InvalidCoverError:
-                    continue
-                raise RuntimeError("unexpected acceptance")
+            checks = verify_rejections(
+                lambda text, k: decode_chat(Qwen3Source(conn), text, k, version=version),
+                messages,
+                key,
+                edit=version == "v6",
+            )
         # Only the parent receives the authenticated result.
-        print(json.dumps([restored, source.calls]))
+        print(json.dumps([restored, source.calls, checks]))
 
 
 def run_probe(
@@ -97,11 +92,11 @@ def run_probe(
         command.append("--negative")
     receiver = subprocess.run(
         command,
-        input=key + json.dumps(messages).encode(),
+        input=key + lines(messages).encode("utf-8"),
         stdout=subprocess.PIPE,
         check=True,
     )
-    restored, calls = json.loads(receiver.stdout)
+    restored, calls, checks = json.loads(receiver.stdout)
     if restored != sample:
         raise InvalidCoverError
     elapsed = time.perf_counter() - generated
@@ -118,7 +113,7 @@ def run_probe(
             "decode_requests": calls,
             "sender_seconds": round(generated - start, 2),
             "receiver_seconds": round(elapsed, 2),
-            "rejection_checks": 3 if negative else 0,
+            "rejection_checks": checks,
         },
         messages,
         restored,

@@ -7,6 +7,8 @@ const run = el("run");
 const thread = el("thread");
 const welcome = thread.cloneNode(true);
 const conditions = {
+  fixed: "パン屋巡りの相談を18場面分の語句から作ります。モデルは不要です。v6 と同じ圧縮・暗号方式を使います。",
+  v6: "鎌倉旅行の相談では、話の流れに応じて候補の確率を調整します。復号に成功したら、同じ原文を固定候補で送った場合と比べられます。",
   v1: "従来の文字表現、温度1.21。比較用に残しています。",
   v2: "日本語に合わせて圧縮し、温度1.21で候補に重みを付けます。",
   v3: "v2 と同じ圧縮で、温度だけを1.60に上げます。低確率の語が増え、不自然な返信になることがあります。",
@@ -18,6 +20,20 @@ let samples;
 function describe() {
   el("original").textContent = samples[el("sample").value];
   el("condition").textContent = conditions[el("version").value];
+  welcome.querySelector(".incoming").textContent = el("version").value === "fixed"
+    ? "土曜、どっか行かない？" : "土曜日、鎌倉に遊びに行かない？";
+  availability();
+}
+
+let downloads = [];
+let running = false;
+function availability() {
+  const fixed = el("version").value === "fixed";
+  const needs = downloads.map(item => item.name + " 約" + (item.bytes / 1e9).toFixed(1) + " GB");
+  el("assets").textContent = fixed ? "モデルをダウンロードせずに試せます。"
+    : needs.length ? "実行時に取得します。 " + needs.join("、")
+    : "取得済みのモデルと推論用ファイルを確認してから実行します。";
+  run.textContent = running ? "実行中…" : !fixed && needs.length ? "取得して実験を開始" : "実験を開始";
 }
 
 let previousResult = "";
@@ -32,7 +48,9 @@ function line(tag, text, className = "") {
 
 function showResult(result) {
   const { metrics: m, restored, turns } = result;
-  if (!m.exact || m.rejection_checks !== 3 || turns.length !== m.outgoing) {
+  const fixed = m.profile === "fixed-chat-dense-v1";
+  const needed = fixed || m.profile.endsWith("-v6") ? 4 : 3;
+  if (!m.exact || m.rejection_checks !== needed || turns.length !== m.outgoing) {
     throw Error("incomplete result");
   }
   el("restored").textContent = restored;
@@ -41,6 +59,8 @@ function showResult(result) {
   for (const [name, value] of [
     ["埋め込む量", m.bits + " ビット"],
     ["従来版との差", (m.bits - m.baseline_bits) + " ビット"],
+    ...(needed === 4 ? [["本文の圧縮後", (m.bits / 8 - 30) + " B ／ 元のUTF-8 " +
+      new TextEncoder().encode(restored).length + " B"]] : []),
     ["送信数", m.outgoing + " 通"],
     ["感嘆符で終わる返信", turns.filter(([, text]) => text.endsWith("！")).length + " 通"],
     ["送信文字数", m.characters + " 字"],
@@ -54,7 +74,12 @@ function showResult(result) {
     row.append(line("dt", name), line("dd", value));
     metrics.append(row);
   }
-  el("checks").textContent = "別の鍵・最後の1通の欠落・先頭2通の交換をすべて拒否しました。";
+  el("checks").textContent = "別の鍵、最後の1通の欠落、先頭2通の交換" +
+    (needed === 4 ? "、冒頭の1文字の変更" : "") + "をすべて拒否しました。";
+  el("topic").textContent = fixed ? "固定候補 ／ パン屋巡り" : "Qwen3 ／ 鎌倉旅行";
+  el("export").hidden = false;
+  el("lines").value = turns.map(([,text]) => text).join("\n");
+  el("copied").textContent = "";
   thread.replaceChildren();
   for (const [incoming, outgoing] of turns) {
     thread.append(line("p", incoming, "incoming"), line("p", outgoing, "outgoing"));
@@ -63,7 +88,40 @@ function showResult(result) {
   el("outcome").hidden = false;
 }
 
+function showPair(result) {
+  showResult(result);
+  el("control").hidden = !result.control;
+  if (!result.control) return;
+  const other = result.control;
+  if (result.metrics.bits !== other.metrics.bits || result.restored !== other.restored) {
+    throw Error("mismatched control");
+  }
+  const a = other.metrics.characters, b = result.metrics.characters;
+  el("difference").textContent = "同じ原文で固定候補は" + a + "字、Qwen3 は" + b + "字。";
+  let fixed = false;
+  el("toggle").textContent = "固定候補の会話を見る";
+  el("toggle").onclick = () => {
+    fixed = !fixed;
+    showResult(fixed ? other : result);
+    el("toggle").textContent = fixed ? "Qwen3 の会話を見る" : "固定候補の会話を見る";
+  };
+}
+
+el("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(el("lines").value);
+    el("copied").textContent = "コピーしました。";
+  } catch {
+    el("lines").select();
+    el("copied").textContent = "選択した文をコピーしてください。";
+  }
+};
+
 function reset() {
+  el("export").hidden = true;
+  el("lines").value = "";
+  el("topic").textContent = "土曜の予定";
+  el("toggle").onclick = null;
   el("outcome").hidden = true;
   el("restored").textContent = "";
   el("metrics").replaceChildren();
@@ -73,12 +131,10 @@ function reset() {
 }
 
 function render(state) {
-  const { busy, downloads, result, error, stage, sample } = state;
-  const needs = downloads.map(item => item.name + " 約" + (item.bytes / 1e9).toFixed(1) + " GB");
-  el("assets").textContent = needs.length
-    ? "実行すると取得します。 " + needs.join("、")
-    : "モデルと推論用ファイルを検出しました。実行時に版を照合します。";
-  run.textContent = busy ? "実行中…" : needs.length ? "取得して実験を開始" : "実験を開始";
+  const { busy, result, error, stage, sample } = state;
+  downloads = state.downloads;
+  running = busy;
+  availability();
   settings.disabled = busy;
   if (busy || (!previousResult && (result || error))) {
     el("sample").value = sample;
@@ -88,7 +144,7 @@ function render(state) {
   if (busy || error) reset();
   const fingerprint = JSON.stringify(result);
   if (result && fingerprint !== previousResult) {
-    showResult(result);
+    showPair(result);
     previousResult = fingerprint;
   }
   statusLine.className = error ? "error" : result ? "success" : "";

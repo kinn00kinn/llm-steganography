@@ -95,7 +95,7 @@ class SkewedModel(ScriptedModel):
         )
 
 
-@pytest.mark.parametrize("version", ["v3", "v4", "v5"])
+@pytest.mark.parametrize("version", ["v3", "v4", "v5", "v6"])
 def test_weighted_profiles_replay_skewed_candidates_and_check_tail(version: str) -> None:
     assert WIDE_PROFILE == replace(
         DENSE_PROFILE,

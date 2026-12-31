@@ -6,6 +6,8 @@
 
 [実モデルを動かす](https://s.kinn-kinn.com/llm-steganography/model.html) ・ [条件名を伏せて採点](https://s.kinn-kinn.com/llm-steganography/review.html) ・ [日本語の評価方法と再現手順](docs/reply-study.md)
 
+[固定候補と Qwen3 v6 の会話を比較する](https://s.kinn-kinn.com/llm-steganography/comparison.html) ・ [v6 の仕様、返信の区切りと試験条件](docs/chat-comparison.md)
+
 [500字に収めるための理論と予備計算](docs/character-rate.md) は、公開した候補表から `uv run --frozen python scripts/analyze_char_rate.py` で再計算できます。GPU は不要です。
 
 日本語のチャットで、自分が送る複数の短文に一つの秘密文を埋め込み、共有鍵で完全に復元する研究です。
@@ -40,10 +42,13 @@ Set-Location llm-steganography
 ```
 
 ローカルサイトで原文と方式を選びます。6・9・19・37・48文字と、106文字の例を分けた
-先頭100文字・末尾6文字を個別に試せます。既定の v2 は日本語を圧縮し、v1 は従来方式を再現します。
+先頭100文字・末尾6文字を個別に試せます。既定の v6 は候補の確率を会話の途中で調整し、
+成功時に同じ原文を固定候補で送った例と比較できます。「固定候補のみ」はモデルを取得せずに動きます。
+コピーは自分の返信だけを1行に1通ずつ並べます。鍵は保存されず、別のセッションには持ち越せません。
+v2 は日本語を圧縮し、v1 は従来方式を再現します。
 実験用の v3 は v2 のまま候補の重み付け温度だけを変更します。v4 は短い返信候補を優先し、
 v5 は最有力候補から大きく離れた語に追加の補正をかけます。長い例は上限に達する場合があります。
-初回は起動時に Python 環境を準備し、ボタンを押すと不足するモデルと推論環境を取得します（最大約6.5 GB、Python 環境を除く）。
+初回は起動時に Python 環境を準備し、Qwen3 を使う条件で実行すると不足するモデルと推論環境を取得します（最大約6.5 GB、Python 環境を除く）。
 試験機は RTX 4060 Laptop 8 GB、メモリ16 GB です。終了は端末で Ctrl+C。
 モデルを使わず6例のビット数を比較するには `uv run --frozen python scripts/measure_chat_bits.py` を実行してください。
 [37・48文字の実測と生成した会話](https://s.kinn-kinn.com/llm-steganography/#brief-chat) を公開しています。

@@ -18,7 +18,7 @@ from lsteg.steg.qwen3_chat import CHAT_PROFILES
 
 type Progress = Callable[[str], None]
 type Experiment = Callable[[str, str, Progress], dict[str, object]]
-_RUNS = {f"/run/{v}/{sample}": (sample, v) for v in CHAT_PROFILES for sample in SAMPLES}
+_RUNS = {f"/run/{v}/{sample}": (sample, v) for v in (*CHAT_PROFILES, "fixed") for sample in SAMPLES}
 
 
 class Lab:
@@ -31,7 +31,7 @@ class Lab:
         self.error = ""
         self.result: dict[str, object] | None = None
         self.sample = "6"
-        self.version = "v2"
+        self.version = "v6"
 
     def snapshot(self) -> dict[str, object]:
         with self.lock:
@@ -68,7 +68,8 @@ class Lab:
         error = ""
         result = None
         try:
-            self.assets.prepare(self._progress)
+            if self.version != "fixed":
+                self.assets.prepare(self._progress)
             result = self.experiment(self.sample, self.version, self._progress)
         except AssetError as exc:
             error = str(exc)
