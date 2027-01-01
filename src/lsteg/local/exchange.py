@@ -6,6 +6,7 @@ import base64
 import json
 from dataclasses import dataclass, field
 
+from lsteg.local.open_search import Search
 from lsteg.local.transcript import parse_lines
 from lsteg.payload import (
     MASTER_KEY_FILE_SIZE,
@@ -21,6 +22,7 @@ from lsteg.steg.ollama_direct import OllamaDirectCapacityError
 from lsteg.steg.qwen3_chat import CHAT_PROFILES, INCOMING, validate_chat_replies
 
 MAX_REQUEST_BYTES = 48 * 1024
+OPEN_MODES = ("phrases", "names", "open")
 VERSIONS = (*CHAT_PROFILES, "fixed", "cast")
 
 
@@ -32,6 +34,8 @@ class BadInput(ValueError):
 class Send:
     version: str
     text: str = field(repr=False)
+    topic: str = field(default="", repr=False)
+    search: Search = field(default_factory=Search)
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,9 +122,26 @@ def parse_request(path: str, body: bytes) -> Send | Receive:
     version = data.get("version")
     if not isinstance(version, str):
         raise BadInput(invalid)
-    if path == "/encode" and version in (*VERSIONS, "select"):
-        if set(data) != {"version", "text"} or not isinstance(data["text"], str):
+    if path == "/encode" and version in (*VERSIONS, *OPEN_MODES, "select"):
+        allowed = {"version", "text"}
+        if version in OPEN_MODES:
+            allowed.update(("topic", "attempts", "early"))
+        if set(data) - allowed or not isinstance(data.get("text"), str):
             raise BadInput(invalid)
+        topic = data.get("topic", "")
+        if (
+            not isinstance(topic, str)
+            or len(topic) > 100
+            or "<|" in topic
+            or any(ord(c) < 32 or 0xD800 <= ord(c) <= 0xDFFF for c in topic)
+        ):
+            raise BadInput("話題は100文字以内の1行で指定してください。")
+        try:
+            options = Search(
+                data.get("attempts", 4 if version == "open" else 16), data.get("early", True)
+            )
+        except ValueError:
+            raise BadInput(invalid) from None
         try:
             text = normalize_secret(data["text"])
         except ValueError:
@@ -134,7 +155,7 @@ def parse_request(path: str, body: bytes) -> Send | Receive:
                 raise BadInput(
                     "名前の相談は圧縮後131バイトまでです。原文を短くするか、固定候補を選んでください。"
                 ) from None
-        return Send(version, text)
+        return Send(version, text, topic.strip(), options)
     if path in {"/decode", "/check"} and version in (*VERSIONS, "auto"):
         if (
             set(data) != {"version", "transcript", "key", "recover"}

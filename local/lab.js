@@ -6,7 +6,12 @@ const statusLine = el("progress");
 const run = el("run");
 const thread = el("thread");
 const welcome = thread.cloneNode(true);
+const independent = version => ["open", "names", "phrases"].includes(version);
+const usesModel = version => !["fixed", "phrases"].includes(version);
 const conditions = {
+  names: "4人ずつ名前を提案します。希望はQwen3が候補を評価するときだけ使います。復元にモデルは不要です。1通まで補えます。",
+  phrases: "モデルを使わずに名前を提案します。1通まで補えます。語句そのものの改変はすべて検出できるとは限りません。",
+  open: "送信文だけを文脈にして会話を作ります。希望は採点にだけ使うため、話題が一致しないことがあります。1案に数分かかることがあります。補完はできません。",
   cast: "漫画の登場人物の名前を出し合います。Qwen3 と語彙表で8案を作り、どの1通を抜いても復元できた会話から選びます。100文字で試せます。",
   select: "Qwen3 で鎌倉旅行の会話を3回生成します。毎回モデルを再起動して復号するため、数分かかります。1通でも欠けると復元できません。",
   fixed: "パン屋巡りの相談を18場面分の語句から作ります。モデルは不要です。v6 と同じ圧縮・暗号方式を使います。",
@@ -26,7 +31,7 @@ let ready = false;
 let active = null;
 
 function assetsHint(version) {
-  if (version === "fixed") return "モデルをダウンロードせずに試せます。";
+  if (!usesModel(version)) return "モデルをダウンロードせずに試せます。";
   if (!downloads.length) return "このPCのモデルと推論用ファイルを照合します。";
   return "実行時に取得します。 " +
     downloads.map(item => item.name + " 約" + (item.bytes / 1e9).toFixed(1) + " GB").join("、");
@@ -37,6 +42,9 @@ function sync() {
   const version = el("version").value;
   el("length").textContent = count + " / 100 文字" + (count > 100 ? "　短くしてください" : "");
   el("length").className = count > 100 ? "error" : "";
+  el("search-options").hidden = !independent(version);
+  el("preference-field").hidden = version === "phrases";
+  el("preference").placeholder = version === "open" ? "例　休日に友達と遊んだ話" : "例　美術部の新入生の名前";
   el("condition").textContent = conditions[version];
   el("assets").textContent = assetsHint(version);
   el("receive-assets").textContent = downloads.length
@@ -46,7 +54,7 @@ function sync() {
   el("decode").disabled = !el("chat-file").files.length || !el("key-file").files.length;
   el("check").disabled = el("decode").disabled || el("recover").checked;
   for (const id of ["clear", "write-mode", "read-mode"]) el(id).disabled = Boolean(running);
-  const label = version !== "fixed" && downloads.length ? "取得して会話を作る" : "会話を作る";
+  const label = usesModel(version) && downloads.length ? "取得して会話を作る" : "会話を作る";
   run.textContent = running === "encode" ? "処理中…" : label;
   el("decode").textContent = running === "decode" ? "処理中…" : "メモを復元";
   el("check").textContent = running === "check" ? "検査中…" : "耐性テスト";
@@ -72,15 +80,17 @@ function showResult(result) {
   const { metrics: m, restored, turns } = result;
   const fixed = m.profile === "fixed-chat-dense-v1";
   const cast = m.profile === "qwen3-cast-chat-v1";
-  const needed = fixed || cast || m.profile.endsWith("-v6") ? 4 : 3;
-  if (cast && m.recovered !== turns.length) throw Error("incomplete recovery");
+  const modern = independent(result.version);
+  const repair = cast || m.profile === "open-phrases-v1";
+  const needed = modern || fixed || cast || m.profile.endsWith("-v6") ? 4 : 3;
+  if (repair && m.recovered !== turns.length) throw Error("incomplete recovery");
   if (!m.exact || m.rejection_checks !== needed || turns.length !== m.outgoing) {
     throw Error("incomplete result");
   }
   if (!result.key || !result.version) throw Error("missing export");
   if (!result.fileName) {
     const id = crypto.randomUUID().slice(0, 8);
-    result.fileName = "chat-" + result.version + "-" + id;
+    result.fileName = "chat-" + id;
   }
   active = result;
   el("downloads").hidden = false;
@@ -90,11 +100,11 @@ function showResult(result) {
   metrics.replaceChildren();
   for (const [name, value] of [
     ["埋め込む量", m.bits + " ビット"],
-    ["従来版との差", (m.bits - m.baseline_bits) + " ビット"],
+    ...(modern ? [] : [["従来版との差", (m.bits - m.baseline_bits) + " ビット"]]),
     ...(needed === 4 ? [["本文の圧縮後", (m.bits / 8 - 30) + " B ／ 元のUTF-8 " +
       new TextEncoder().encode(restored).length + " B"]] : []),
     ["送信数", m.outgoing + " 通"],
-    ...(cast ? [["1通抜いて復元", m.recovered + " / " + m.outgoing + " か所"]]
+    ...(repair ? [["1通抜いて復元", m.recovered + " / " + m.outgoing + " か所"]]
       : [["感嘆符で終わる返信", turns.filter(([, text]) => text.endsWith("！")).length + " 通"]]),
     ["送信文字数", m.characters + " 字"],
     ["送信1字あたり", (m.bits / m.characters).toFixed(2) + " ビット"],
@@ -109,24 +119,31 @@ function showResult(result) {
   }
   el("search").hidden = !m.attempts;
   if (m.attempts) {
-    el("picked").textContent = m.attempts.length + "案のうち、" + m.selected + "案目を採用";
+    el("selection-rule").textContent = modern
+      ? "完全復元できた候補から、500字を超えた分、重複などの件数、字数と通数と評価点を合わせた値の順で選びます。点数は方式ごとの目安です。"
+      : "復元できた候補から、500字を超えた分、表現の重複、字数と通数の順で選びます。";
+    el("picked").textContent = m.attempts.length + "案のうち、" + m.selected + "案目を採用" +
+      (m.limit > m.attempts.length ? "（上限" + m.limit + "案の前に終了）" : "");
     el("attempts").replaceChildren(...m.attempts.map((r, i) => line("li",
       (i + 1 === m.selected ? "採用　" : "") + (r.status === "verified"
-        ? r.characters + "字・" + r.outgoing + "通　重複など " + r.defects + "件"
+        ? r.characters + "字・" + r.outgoing + "通　重複など " + r.defects + "件" + (modern && result.version !== "phrases" ? "・評価 " + r.score + "点" : "")
         : r.status === "capacity" ? "生成上限に到達" : "検証に失敗"))));
   }
-  el("checks").textContent = cast
+  el("checks").textContent = repair && modern
+    ? "1通ずつ抜いて復元を確認しました。別の鍵、最後の1通の欠落（補完なし）、順序の交換、先頭文字の変更も検査しました。認証はメモが対象です。表記が違っても同じ値になる場合があります。"
+    : cast
     ? "各返信を1通ずつ抜き、位置を知らせずに復元しました。別の鍵、順序の交換、冒頭1文字の変更、先頭2通の欠落は拒否しました。"
     : "別の鍵、最後の1通の欠落、先頭2通の交換" +
     (needed === 4 ? "、冒頭の1文字の変更" : "") + "をすべて拒否しました。";
-  el("topic").textContent = fixed ? "固定候補 ／ パン屋巡り"
+  el("topic").textContent = modern ? formatName(result.version) : fixed ? "固定候補 ／ パン屋巡り"
     : cast ? "名前の相談 ／ Qwen3 と語彙表" : "Qwen3 ／ 鎌倉旅行";
   el("export").hidden = false;
   el("lines").value = turns.map(([,text]) => text).join("\n");
   el("copied").textContent = "";
   thread.replaceChildren();
   for (const [incoming, outgoing] of turns) {
-    thread.append(line("p", incoming, "incoming"), line("p", outgoing, "outgoing"));
+    if (incoming) thread.append(line("p", incoming, "incoming"));
+    thread.append(line("p", outgoing, "outgoing"));
   }
   thread.scrollTop = 0;
   el("outcome").hidden = false;
@@ -177,6 +194,10 @@ function resetSender() {
     ? "学園ものの漫画、放送部の部長は行動派の女の子でどう？名前案ほしい！"
     : "土曜日、鎌倉に遊びに行かない？";
   thread.replaceChildren(...welcome.cloneNode(true).childNodes);
+  if (independent(version)) {
+    el("topic").textContent = formatName(version);
+    thread.replaceChildren(line("p", "ここに送信用の本文が表示されます。", "hint"));
+  }
   statusLine.className = "";
   statusLine.textContent = "日本語、英数字、絵文字や改行も使えます。字数はNFC正規化後に数えます。";
 }
@@ -194,6 +215,7 @@ function resetReceiver() {
 
 function clearAll() {
   original.value = "";
+  el("preference").value = "";
   el("sample").value = "custom";
   el("chat-file").value = el("key-file").value = "";
   el("recover").checked = false;
@@ -214,7 +236,11 @@ original.oninput = () => {
   resetSender();
   sync();
 };
-el("version").onchange = () => { resetSender(); sync(); };
+el("version").onchange = () => {
+  el("limit").value = el("version").value === "open" ? "4" : "16";
+  resetSender(); sync();
+};
+el("preference").oninput = el("limit").onchange = el("early").onchange = () => { resetSender(); sync(); };
 
 function download(name, data, type) {
   const url = URL.createObjectURL(new Blob([data], { type }));
@@ -280,6 +306,8 @@ async function request(path, payload, status) {
 }
 
 function formatName(version) {
+  if (version === "open") return "自由文 ／ Qwen3";
+  if (version === "names" || version === "phrases") return "4つの語句 ／ 台本不要";
   if (version === "fixed") return "固定候補";
   if (version === "cast") return "名前の相談";
   return "鎌倉旅行 " + version;
@@ -317,8 +345,13 @@ async function processChat(receive, check = false) {
   status.textContent = "準備中…";
   try {
     const payload = receive ? await files() : { text: original.value, version: el("version").value };
+    if (!receive && independent(payload.version)) {
+      payload.attempts = Number(el("limit").value);
+      payload.early = el("early").checked;
+      if (payload.version !== "phrases") payload.topic = el("preference").value;
+    }
     const result = await request("/" + running, payload, status);
-    if ((receive ? result.version : payload.version) !== "fixed") downloads = [];
+    if (usesModel(receive ? result.version : payload.version)) downloads = [];
     if (check) return showReport(result.report, result.version);
     if (receive) {
       el("received").textContent = result.restored;
