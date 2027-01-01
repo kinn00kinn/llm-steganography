@@ -19,7 +19,7 @@ REVIEWED = (
 
 def test_only_reviewed_messages_and_actual_counts_in_chat_record() -> None:
     root = Path(__file__).resolve().parents[2]
-    html = (root / "index.html").read_text(encoding="utf-8")
+    html = (root / "records.html").read_text(encoding="utf-8")
     section = html.split('id="qwen3-chat"', 1)[1].split("</section>", 1)[0]
     assert "ブラウザでの再復号はできません" in section
     cards = section.split("<details")[1:]

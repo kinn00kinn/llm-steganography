@@ -88,7 +88,7 @@ def test_published_character_rate_study() -> None:
             [sys.executable, "scripts/analyze_char_rate.py"], cwd=ROOT, timeout=60
         )
     )
-    html = (ROOT / "index.html").read_text(encoding="utf-8").split('id="character-rate"', 1)[1]
+    html = (ROOT / "records.html").read_text(encoding="utf-8").split('id="character-rate"', 1)[1]
     section = html.split("</details>", 1)[0]
     assert "./pages/data/character-contexts.json" in section
     assert result["bits"]["48"] == 656 and result["bits"]["100"] == 1048

@@ -31,7 +31,7 @@ def test_brief_chat_records() -> None:
     cases = [json.loads(line) for line in planned.stdout.splitlines()]
     records = json.loads((ROOT / "pages/data/brief-chat.json").read_bytes())
     section = (
-        (ROOT / "index.html")
+        (ROOT / "records.html")
         .read_text(encoding="utf-8")
         .split('id="brief-chat"', 1)[1]
         .split("</section>", 1)[0]

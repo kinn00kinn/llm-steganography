@@ -1,7 +1,7 @@
+import { showPair } from "./transcripts.js?v=40057db02ee0";
 // The public comparison uses reviewed records. Live inference is local only.
 const byId = id => document.getElementById(id);
 const modes = ["browser", "fixed", "v6"];
-const labels = ["公開デモ", "固定候補", "Qwen3 v6"];
 const count = value => value.toLocaleString("ja-JP");
 const ok = row => row.status === "verified";
 function node(tag, text) {
@@ -49,21 +49,6 @@ function results(trial) {
   byId("repeat").textContent = `固定の語句表には18場面あります。この試行では、公開デモが${Math.max(web.outgoing - 18, 0)}通、ローカルの固定候補が${Math.max(fixed.outgoing - 18, 0)}通、同じ質問を繰り返しました。`;
 }
 
-function transcript(study) {
-  const mode = byId("method").value;
-  const record = study.trials[0][mode];
-  const prompts = study.questions[mode === "v6" ? "model" : "fixed"];
-  const chat = byId("examples");
-  chat.replaceChildren();
-  record.messages.forEach((text, index) => {
-    const answer = node("p", text);
-    answer.className = "outgoing";
-    chat.append(node("p", prompts[index % prompts.length]), answer);
-  });
-  byId("example-count").textContent = `${record.outgoing}通・${count(record.characters)}字`;
-  chat.scrollTop = 0;
-}
-
 try {
   const res = await fetch("./pages/data/chat-comparison.json", { cache: "no-store" });
   if (!res.ok) throw Error("missing study");
@@ -76,9 +61,14 @@ try {
   }
   select.onchange = () => results(study.trials[Number(select.value)]);
   select.onchange();
-  for (const i of [2, 1, 0]) byId("method").add(new Option(labels[i], modes[i]));
-  byId("method").onchange = () => transcript(study);
-  transcript(study);
+  showPair(byId("pair"), study);
+  const web = study.trials[0].browser;
+  const chat = byId("examples");
+  web.messages.forEach((text, i) => {
+    const answer = node("p", text);
+    answer.className = "outgoing";
+    chat.append(node("p", study.questions.fixed[i % study.questions.fixed.length]), answer);
+  });
   byId("notice").hidden = true;
   byId("records").hidden = false;
   byId("conversation").hidden = false;

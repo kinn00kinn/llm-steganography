@@ -191,25 +191,23 @@ def test_static_site_prioritizes_current_results_and_progressive_disclosure() ->
     html = (PROJECT_ROOT / "index.html").read_text(encoding="utf-8")
     javascript = (PROJECT_ROOT / "pages" / "site.js").read_text(encoding="utf-8")
 
-    assert 'id="results"' in html
-    assert 'data-summary="exact_public_samples"' in html
-    assert "<strong>100%</strong>" not in html
-    assert 'id="samples"' in html
-    assert "暗号化と復元の確認" in html
-    assert "5種類の架空の固定文" in html
-    assert "sample.description" in javascript
-    assert 'id="phases"' in html
-    assert 'class="planned-phases"' in html
-    assert "通常の文章との比較は準備中です" in html
-    assert "暗号化前の内部フレーム" in javascript
-    assert "先行試作" in javascript
-    assert "自然な文章に秘密を隠せる" not in javascript
-    assert 'setAttribute("aria-pressed"' in javascript
-
-    assert "status-console" not in html
-    assert "bit-line" not in html
-    assert "<form" not in html
-    assert "<input" not in html
+    document = build_document()
+    summary = cast(JsonObject, document["summary"])
+    phases = cast(list[JsonObject], document["phases"])
+    current = next(phase for phase in phases if phase["status"] == "next")
+    assert f"{summary['completed_phases']}工程が完了" in html
+    assert f"次は Phase {current['id']}" in html
+    assert "予備計測15件" in html and "予備計測15件" in str(current["summary"])
+    assert 'id="phase-list"' in html and "phases.map(phaseRow)" in javascript
+    assert "phase.exit_criterion" in javascript and "phase.artifacts" in javascript
+    assert "先行試作" in javascript and "innerHTML" not in javascript
+    assert html.index('id="results"') < html.index('id="chat"') < html.index('id="phases"')
+    assert "100文字の目標は未達" in html
+    assert "189" in html and "約195" in html
+    assert "1,048ビット" in html and "約2.10ビット" in html
+    assert 'href="./records.html#kamakura"' in html
+    assert 'id="pilot"' not in html and 'id="brief-chat"' not in html
+    assert "<form" not in html and "<input" not in html
 
 
 def test_json_artifact_is_valid_utf8_json() -> None:
@@ -242,7 +240,7 @@ def test_pilot_counts_are_aggregate_only_and_distinct_from_public_samples() -> N
     assert pilot["rejected_cases_per_cover"] == 4
     assert cast(JsonObject, document["comparison"])["status"] == "not_validated"
     assert cast(JsonObject, document["summary"])["public_samples"] == 5
-    html = (PROJECT_ROOT / "index.html").read_text(encoding="utf8")
+    html = (PROJECT_ROOT / "records.html").read_text(encoding="utf8")
     section = html.split('id="pilot"', 1)[1].split("</section>", 1)[0]
     assert f"{pilot['selected_characters']}字の文章から8文字を復元" in section
     assert f"{pilot['transport_bits']}ビット" in section

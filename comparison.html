@@ -12,25 +12,27 @@
       content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     >
     <title>llm-steganography — 3方式の比較</title>
-    <link rel="stylesheet" href="./pages/site.css?v=d8c555967215">
-    <script type="module" src="./pages/comparison.js?v=018abbbdfa5e"></script>
+    <link rel="stylesheet" href="./pages/site.css?v=7355bd0a463a">
+    <script type="module" src="./pages/comparison.js?v=384c2ecd0ef8"></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">本文へ移動</a>
 
     <header class="site-header">
       <nav class="header-inner" aria-label="メインナビゲーション">
-        <a class="brand" href="./" aria-label="トップページへ">
-          <span class="brand-mark" aria-hidden="true">LS</span>
+        <a class="brand" href="./" aria-label="llm-steganography トップへ">
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+            <path fill="currentColor" d="M8 2h18a6 6 0 016 6v13a6 6 0 01-6 6h-9l-9 6v-6a6 6 0 01-6-6V8a6 6 0 016-6"/>
+            <path stroke="#bdf9a3" stroke-width="3" d="M9 11h16M9 18h7m3 0h4"/>
+          </svg>
           <span>llm-steganography</span>
         </a>
         <div class="header-links">
-          <a href="./#chat">会話デモ</a>
-          <a href="./comparison.html">方式比較</a>
-          <a href="./model.html">実モデル</a>
-          <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">
-            GitHub <span aria-hidden="true">↗</span>
-          </a>
+          <a href="./#chat">デモ</a>
+          <a href="./#compare">比較</a>
+          <a href="./#phases">進捗</a>
+          <a href="./model.html">PCで試す</a>
+          <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">GitHub ↗</a>
         </div>
       </nav>
     </header>
@@ -72,6 +74,17 @@
             <p><a href="./pages/data/chat-comparison.json">結果データ</a> ／ <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/chat-comparison.md">実行条件と再現手順</a></p>
           </details>
         </section>
+        <section id="conversation" class="section" aria-labelledby="example-heading" hidden>
+          <div class="section-heading">
+            <div><p class="kicker">台本あり ／ 48文字の1回目</p><h2 id="example-heading">実際の送信文を読み比べる</h2></div>
+            <p>圧縮・暗号方式は共通で、両方とも656ビットです。質問と話題が違うため、日本語の優劣を直接判定する試験にはなりません。</p>
+          </div>
+          <div class="pair" id="pair"></div>
+          <details class="tile chat-ideas">
+            <summary>圧縮なしの公開デモも読む（87通・2,256字）</summary>
+            <div class="chat-thread" id="examples" role="region" aria-label="左が相手、右が自分" tabindex="0"></div>
+          </details>
+        </section>
         <section class="section" id="selection" aria-labelledby="selection-title">
           <div class="section-heading">
             <div><p class="kicker">別の場面で試す ／ Qwen3 と語彙表</p><h2 id="selection-title">1通抜けても読める？</h2></div>
@@ -94,31 +107,16 @@
             <p><a href="./pages/data/chat-selection.json">全候補の記録</a> ／ <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/chat-selection.md">実験条件と再現手順</a> ／ <a href="./model.html">手元で試す</a></p>
           </details>
         </section>
-        <section id="conversation" class="section" aria-labelledby="example-heading" hidden>
-          <div class="section-heading">
-            <div><p class="kicker">48文字の例 ／ 1回目</p><h2 id="example-heading">実際の返信を読み比べる</h2></div>
-            <p>固定候補はパン屋巡り、Qwen3 は鎌倉旅行の相談です。質問と話題が違うため、日本語の優劣を直接判定する試験にはなりません。</p>
-          </div>
-          <div class="tile pilot-panel">
-            <div class="pilot-checks">
-              <div class="chat-actions"><label for="method">会話を選ぶ</label><select id="method"></select><span id="example-count"></span></div>
-            </div>
-            <div class="chat-thread" id="examples" role="region" aria-label="返信の全文。左が相手、右が自分" tabindex="0"></div>
-            <div class="pilot-checks">
-              <p>固定候補では、19通目に最初の質問が再び出ます。Qwen3 は28通のうち25通が「！」で終わり、「由比ヶ浜までスグん！」のように意味が取りづらい返信もありました。</p>
-              <p>いずれも生成したままの文章です。秘密への気づきやすさや、人が読んだときの自然さは今回採点していません。</p>
-            </div>
-          </div>
-        </section>
         <div class="intro-actions"><a href="./#chat">ブラウザで試す</a><a class="primary-action" href="./model.html">手元のPCで比べる</a><a href="./#boundaries">返信の区切り方</a></div>
       </div>
     </main>
     <footer>
       <div class="footer-inner">
-        <span>公開用の架空サンプルのみを掲載しています。</span>
+        <span>llm-steganography</span>
         <div>
-          <a href="./pages/data/phase-results.json">結果JSON</a>
-          <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/SECURITY.md">Security</a>
+          <a href="./records.html">過去の実験記録</a>
+          <a href="./pages/data/phase-results.json">進捗データ</a>
+          <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/SECURITY.md">鍵の管理</a>
         </div>
       </div>
     </footer>

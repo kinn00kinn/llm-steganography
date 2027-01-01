@@ -12,7 +12,7 @@
       content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     >
     <title>llm-steganography — 会話とサイトをレビューする</title>
-    <link rel="stylesheet" href="./pages/site.css?v=d8c555967215">
+    <link rel="stylesheet" href="./pages/site.css?v=7355bd0a463a">
     <script type="module" src="./pages/review.js?v=af61a3c00f60"></script>
   </head>
   <body>
@@ -20,17 +20,19 @@
 
     <header class="site-header">
       <nav class="header-inner" aria-label="メインナビゲーション">
-        <a class="brand" href="./" aria-label="トップページへ">
-          <span class="brand-mark" aria-hidden="true">LS</span>
+        <a class="brand" href="./" aria-label="llm-steganography トップへ">
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+            <path fill="currentColor" d="M8 2h18a6 6 0 016 6v13a6 6 0 01-6 6h-9l-9 6v-6a6 6 0 01-6-6V8a6 6 0 016-6"/>
+            <path stroke="#bdf9a3" stroke-width="3" d="M9 11h16M9 18h7m3 0h4"/>
+          </svg>
           <span>llm-steganography</span>
         </a>
         <div class="header-links">
-          <a href="./#chat">会話デモ</a>
-          <a href="./#evaluation">自然さ</a>
-          <a href="./model.html">実モデル</a>
-          <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">
-            GitHub <span aria-hidden="true">↗</span>
-          </a>
+          <a href="./#chat">デモ</a>
+          <a href="./#compare">比較</a>
+          <a href="./#phases">進捗</a>
+          <a href="./model.html">PCで試す</a>
+          <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">GitHub ↗</a>
         </div>
       </nav>
     </header>
@@ -69,10 +71,11 @@
     </main>
     <footer>
       <div class="footer-inner">
-        <span>公開用の架空サンプルのみを掲載しています。</span>
+        <span>llm-steganography</span>
         <div>
-          <a href="./pages/data/phase-results.json">結果JSON</a>
-          <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/SECURITY.md">Security</a>
+          <a href="./records.html">過去の実験記録</a>
+          <a href="./pages/data/phase-results.json">進捗データ</a>
+          <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/SECURITY.md">鍵の管理</a>
         </div>
       </div>
     </footer>

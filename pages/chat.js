@@ -111,6 +111,7 @@ async function startDemo() {
 
   async function run(action) {
     controls.disabled = true;
+    delete status.dataset.state;
     status.textContent = "検証中…";
     receiverHash.textContent = "未確認";
     byId("chat-lines").value = "";
@@ -142,13 +143,13 @@ async function startDemo() {
       const messages = Array.from(transcript.querySelectorAll(".outgoing"), p => p.textContent);
       byId("chat-lines").value = messages.join("\n");
       const count = [...messages.join("")].length;
-      byId("chat-count").textContent = `送信${messages.length}通・計${count}字 ／ ${messages.length * 16}ビット分`
-        + (count > 500 ? `（目標上限を${count - 500}字超過）` : "（目標400〜500字）");
+      byId("chat-count").textContent = `送信${messages.length}通・計${count}字 ／ ${messages.length * 16}ビット分`;
       const started = performance.now();
       const receipt = await verify(messages, action === "wrong" ? newMaster() : session.master, session.version);
       byId("chat-time").textContent = `${(performance.now() - started).toFixed(1)} ms`;
       if (receipt.status === "rejected") {
-        status.textContent = "有効なデータを確認できず、復元を拒否しました。";
+        status.dataset.state = "error";
+        status.textContent = "復元を拒否しました。「元に戻す」で元の文と鍵を試せます。";
         return;
       }
       if (receipt.status !== "verified") throw Error("receiver unavailable");
@@ -157,6 +158,7 @@ async function startDemo() {
         ? `認証成功　「${receipt.text}」を復元。原文と完全一致しました。`
         : "検証失敗　認証後の照合で不一致がありました。";
     } catch {
+      status.dataset.state = "error";
       status.textContent = "計算を完了できませんでした。接続とブラウザの対応状況を確認してください。";
     } finally {
       for (const op of operations) byId("chat-" + op).disabled = op !== "generate" && !session;
@@ -175,10 +177,10 @@ async function startDemo() {
     status.textContent = "会話モデルを確認できません。ページを再読み込みしてください。";
     return;
   }
-  for (const {label, text} of lengthSamples) {
+  for (const {text} of lengthSamples) {
     const actual = [...text.normalize("NFC")].length;
-    const note = actual === label ? "" : `（実測${actual}字${actual > 100 ? "・100＋6" : ""}）`;
-    select.add(new Option(`${label}字${note}`, text));
+    const name = actual > 100 ? "106字（100字＋6字）" : actual + "字";
+    select.add(new Option(name + "・" + text.slice(0, 8) + (actual > 8 ? "…" : ""), text));
   }
   select.add(new Option("短文の基準例（南口）", "南口"));
   select.onchange = () => run("generate");

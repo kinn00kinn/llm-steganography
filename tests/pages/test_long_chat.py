@@ -22,7 +22,7 @@ def test_long_chat_evidence() -> None:
     cases = [json.loads(line) for line in planned.stdout.splitlines()]
     published = json.loads((ROOT / "pages/data/long-chat.json").read_bytes())
     assert len(cases) == len(published) == 8
-    site = (ROOT / "index.html").read_text(encoding="utf-8")
+    site = (ROOT / "records.html").read_text(encoding="utf-8")
     section = site.split('id="long-chat"', 1)[1].split("</section>", 1)[0]
     assert "./pages/data/long-chat.json" in section
     for case, row in zip(cases, published, strict=True):
