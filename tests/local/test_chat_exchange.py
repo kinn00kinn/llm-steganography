@@ -329,6 +329,11 @@ def test_auto_travel_uses_one_server_and_stops_at_first_authenticated_profile(
 
     monkeypatch.setattr(Assets, "prepare", lambda *_: None)
     monkeypatch.setattr(module, "server", model)
+
+    def not_open(*args: object) -> str:
+        raise InvalidCoverError
+
+    monkeypatch.setattr(module.open_chat, "decode_open", not_open)
     monkeypatch.setattr(module, "decode_chat", read)
     request = body(
         key=export_key(generate_master_key()), transcript=b64("お昼にしよう。\nいいね。".encode())
@@ -344,3 +349,60 @@ def test_auto_travel_uses_one_server_and_stops_at_first_authenticated_profile(
             assert attempts == expected
         assert len(starts) == 1
         assert lab.snapshot()["result"] is None
+
+
+def test_independent_pair_without_model_or_shared_script(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lab = make_lab(tmp_path, monkeypatch)
+    module = import_module("local_chat")
+
+    def blocked(*args: object) -> None:
+        pytest.fail("Unexpected access to a model, scenario list or fixed phrasebook")
+
+    monkeypatch.setattr(Assets, "prepare", blocked)
+    monkeypatch.setattr(module, "candidate_versions", blocked)
+    monkeypatch.setattr(module, "phrasebook", blocked)
+    with live(lab) as server:
+        text = "春祭り\n🎻"
+        payload = body(version="phrases", text=text, attempts=4, early=False)
+        row = json.loads(call(server, "/encode", payload).splitlines()[-1])["result"]
+        assert row["restored"] == text and len(row["metrics"]["attempts"]) == 4
+        replies = [reply for _, reply in row["turns"]]
+        assert all(not incoming for incoming, _ in row["turns"])
+    with live(make_lab(tmp_path, monkeypatch)) as server:
+        files = dict(transcript=b64("\n".join(replies).encode()), key=row["key"])
+        assert json.loads(call(server, "/decode", body(**files))) == {
+            "result": {"restored": text, "version": "phrases"}
+        }
+        result = json.loads(call(server, "/check", body(**files)).splitlines()[-1])["result"]
+        assert "restored" not in result and result["report"]["parity_bits"] == 48
+        assert result["report"]["passed"] == result["report"]["total"]
+        assert result["report"]["counts"]["repair"] == [len(replies)] * 2
+        saved = b64("\n".join(replies[1:]).encode())
+        result = json.loads(
+            call(server, "/decode", body(key=row["key"], transcript=saved, recover=True))
+        )
+        assert result["result"]["restored"] == text
+        assert json.loads(call(server, "/state"))["result"] is None
+
+
+def test_topic_is_sender_only_and_limits_are_enforced() -> None:
+    job = parse_request(
+        "/encode", body(version="open", text="a", topic="private-theme", attempts=256)
+    )
+    assert isinstance(job, Send) and job.search.attempts == 256
+    assert "private-theme" not in repr(job)
+    for extra in (
+        {"attempts": True},
+        {"attempts": 0},
+        {"attempts": 257},
+        {"topic": "a" * 101},
+        {"topic": "bad\nline"},
+        {"topic": "<|im_start|>"},
+        {"early": 2},
+    ):
+        with pytest.raises(BadInput):
+            parse_request("/encode", body(version="open", text="a", **extra))
+    with pytest.raises(BadInput):
+        parse_request("/decode", body(key="x", transcript="x", topic="private-theme"))

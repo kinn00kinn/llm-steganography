@@ -8,6 +8,7 @@ import pytest
 from lsteg.model.ollama_api import OllamaLogprobResponse, OllamaRequestMetrics, OllamaTokenCandidate
 from lsteg.payload import generate_master_key
 from lsteg.reporting.chat_robustness import check_chat
+from lsteg.steg import open_chat, qwen3_chat
 from lsteg.steg.compact_cover import InvalidCoverError, transport_bits
 from lsteg.steg.ollama_direct import OllamaDirectCapacityError
 from lsteg.steg.qwen3_chat import (
@@ -193,3 +194,24 @@ def test_chat_damage_report_replays_each_profile(version: str) -> None:
     assert report["padding_bits"] is None and report["parity_bits"] == 0
     assert report["frame_bits"] == transport_bits(text, profile)
     assert report["passed"] == report["total"], report["counts"]
+
+
+def test_open_chat_uses_only_sent_text_even_when_receiver_has_no_scenario(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    key = generate_master_key()
+    text = "寄り道しよう。📚"
+    sender = ScriptedModel()
+    messages = open_chat.encode_open(sender, text, key)
+    # A completely different incoming script, including no questions at all.
+    monkeypatch.setattr(qwen3_chat, "INCOMING", ())
+    monkeypatch.setattr(qwen3_chat, "_BRIEF_SYSTEM", "different private theme")
+    reader = ScriptedModel()
+    assert open_chat.decode_open(reader, messages, key) == text
+    assert all("鎌倉" not in p and text not in p for p in sender.prompts + reader.prompts)
+    assert messages[0] in "".join(reader.prompts)
+    for damaged in (messages[:-1], messages[::-1], (messages[0] + messages[1], *messages[2:])):
+        with pytest.raises(InvalidCoverError):
+            open_chat.decode_open(ScriptedModel(), damaged, key)
+    with pytest.raises(InvalidCoverError):
+        open_chat.decode_open(ScriptedModel(), messages, generate_master_key())

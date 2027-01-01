@@ -25,6 +25,12 @@
           <textarea id="original" rows="4" aria-label="隠したいメモ" aria-describedby="length" spellcheck="false" autocomplete="off" placeholder="ここに入力するか、上の例文を選んでください"></textarea>
           <small id="length" aria-live="polite">0 / 100 文字</small>
           <label>会話の方式<select id="version">
+            <optgroup label="台本を共有しない方式">
+              <option value="names">名前の提案 ／ Qwen3</option>
+              <option value="phrases">名前の提案 ／ LLMなし</option>
+              <option value="open">自由文 ／ Qwen3</option>
+            </optgroup>
+            <optgroup label="従来の比較実験（台本を共有）">
             <option value="cast">名前の相談　8案から選ぶ</option>
             <option value="select">鎌倉旅行　3案から選ぶ</option>
             <option value="v6">v6　Qwen3 と固定候補を比較</option>
@@ -34,7 +40,17 @@
             <option value="v5">v5　低確率の語を抑制</option>
             <option value="v3">v3　候補の重みを調整</option>
             <option value="v1">v1　従来版</option>
+            </optgroup>
           </select></label>
+          <div id="search-options">
+            <label class="file" id="preference-field">送信側だけで使う希望（任意）
+              <input type="text" id="preference" autocomplete="off" maxlength="100" placeholder="例　美術部の新入生の名前">
+            </label>
+            <label>候補数の上限<select id="limit">
+              <option>1</option><option>4</option><option selected>16</option><option>64</option><option>256</option>
+            </select></label>
+            <label><input id="early" type="checkbox" checked>条件を満たしたら途中で終了</label>
+          </div>
           <p id="condition"></p>
           <p id="assets"></p>
           <button id="run" type="button">準備中</button>
@@ -47,7 +63,7 @@
           <p id="checks"></p>
           <details id="search" hidden>
             <summary id="picked"></summary>
-            <p>原文を復元できた会話から選びます。500字を超えた分、表現の重複、字数に1通あたり2を足した値の順に、小さい方を優先します。意味や自然さの採点はしていません。</p>
+            <p id="selection-rule">原文を復元できた会話から選びます。500字を超えた分、表現の重複、字数に1通あたり2を足した値の順に、小さい方を優先します。意味や自然さの採点はしていません。</p>
             <ol id="attempts"></ol>
           </details>
           <div id="control" hidden>
@@ -58,7 +74,7 @@
         <details>
           <summary>実行条件とデータの扱い</summary>
           <p>huihui_ai/qwen3-abliterated:8b-v2-q4_K_M と Ollama 0.30.11 の llama-server を使用します。初回は必要なファイルを取得します。モデルは安全性の調整を弱めた派生版で、不適切な表現が出ることがあります。</p>
-          <p>名前の相談では、Qwen3 が役柄ごとに名字と名前の最初の漢字を予測します。語彙表から4人分を選び、1通にまとめます。最大24通のうち1通を復元用に使います。鎌倉旅行では固定した質問と直近3往復から返信を生成します。最大36通、1通64字です。</p>
+          <p>新方式の受信側は、話題や登場人物の設定を使いません。「名前の提案」は語句を4つ並べた返信から読み取り、最後の1通で欠落を補います。「自由文」は共通のモデルで、直近の送信文から次の語を予測します。</p>
           <p>新潟の例は106文字のため、先頭100文字と末尾6文字を独立に試します。鍵は生成のたびに作り直します。原文と鍵はこのPCで処理し、保存はご自身で行います。メッセージアプリへの送信はありません。</p>
           <p>目標は自分の送信文の合計400〜500字です。モデルの出力には不自然な表現が残ることがあり、毎回同じ会話にはなりません。</p>
         </details>
@@ -99,7 +115,7 @@
             <p class="hint" id="receive-assets"></p>
             <button type="button" id="decode" disabled>メモを復元</button>
             <button type="button" id="check" disabled>耐性テスト</button>
-            <p class="hint">元の2ファイルを選ぶと、会話のコピーで欠落や書き換えを試せます。「1通抜けた場合も復元を試す」はオフにしてください。鎌倉旅行では推論を繰り返すため時間がかかります。</p>
+            <p class="hint">元の2ファイルを選ぶと、会話のコピーで欠落や書き換えを試せます。「1通抜けた場合も復元を試す」はオフにしてください。自由文と鎌倉旅行では推論を繰り返すため時間がかかります。</p>
           </fieldset>
           <p id="receive-progress" role="status" aria-live="polite">同じ組の .txt と .key を選んでください。</p>
         </section>

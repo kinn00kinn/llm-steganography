@@ -11,6 +11,7 @@ from lsteg.steg.cast_chat import WIDTH, parse_reply
 from lsteg.steg.cast_script import PATTERNS
 from lsteg.steg.compact_cover import InvalidCoverError
 from lsteg.steg.fixed_chat import PhraseRow
+from lsteg.steg.phrase_chat import WIDTH as PHRASE_WIDTH
 
 type Messages = tuple[str, ...]
 type Reader = Callable[[Messages, bytes, bool], str]
@@ -24,7 +25,11 @@ class Case:
     expect_match: bool = False
 
 
-def _replace_word(text: str, row: PhraseRow | None) -> str:
+def _replace_word(text: str, row: PhraseRow | None, phrases: bool) -> str:
+    if phrases:
+        parts_list = text.split("、")
+        parts_list[-1] = parts_list[-1] + "かな"
+        return "、".join(parts_list)
     if row is not None:
         match = row.pattern.fullmatch(text)
         if not match:
@@ -38,12 +43,13 @@ def _replace_word(text: str, row: PhraseRow | None) -> str:
 
 
 def variations(
-    messages: Messages, *, cast: bool, book: tuple[PhraseRow, ...] = ()
+    messages: Messages, *, cast: bool, phrases: bool = False, book: tuple[PhraseRow, ...] = ()
 ) -> Iterator[Case]:
     n = len(messages)
     if n < 2:
         raise InvalidCoverError
     probes = sorted({0, n // 2, n - 1})
+    cast = cast or phrases
     travel = not cast and not book
     # Each Kamakura decode requires a new model traversal.
     for i in probes if travel else range(n):
@@ -53,7 +59,7 @@ def variations(
         if cast:
             yield Case("repair", removed, True, True)
         if not travel:
-            alternative = _replace_word(line, book[i % len(book)] if book else None)
+            alternative = _replace_word(line, book[i % len(book)] if book else None, phrases)
             yield Case("alternative", (*before, alternative, *after), cast)
         if i in probes:
             yield Case("duplicate", (*before, line, line, *after), cast)
@@ -61,7 +67,7 @@ def variations(
             yield Case("edit", (*before, line[:-1], *after), cast)
             if cast:
                 # Combine a valid spelling change with loss of a different line.
-                changed = [*before, _replace_word(line, None), *after]
+                changed = [*before, _replace_word(line, None, phrases), *after]
                 del changed[(i + 1) % n]
                 yield Case("mixed", tuple(changed), True)
     pairs = combinations(range(n) if cast else probes, 2)
@@ -92,11 +98,12 @@ def check_chat(
     progress: Callable[[str], None],
     *,
     cast: bool,
+    phrases: bool = False,
     book: tuple[PhraseRow, ...] = (),
 ) -> dict[str, object]:
     """Require an intact baseline. Any unexpected acceptance fails, even of the same text."""
     baseline = read(messages, master, False)
-    cases = list(variations(messages, cast=cast, book=book))
+    cases = list(variations(messages, cast=cast, phrases=phrases, book=book))
     counts: dict[str, list[int]] = {}
     for i, case in enumerate(cases, 1):
         progress(f"耐性テスト {i} / {len(cases)}")
@@ -111,8 +118,8 @@ def check_chat(
         score[0] += int(passed)
         score[1] += 1
     bits = frame_bits(baseline)
-    parity = WIDTH * 8 if cast else 0
-    width = WIDTH * 8 if cast else 16 if book else 0
+    parity = PHRASE_WIDTH * 8 if phrases else WIDTH * 8 if cast else 0
+    width = parity or (16 if book else 0)
     padding = (len(messages) * width - parity - bits) if width else None
     if padding is not None and not 0 <= padding < width:
         raise InvalidCoverError
@@ -123,7 +130,7 @@ def check_chat(
         "frame_bits": bits,
         "padding_bits": padding,
         "parity_bits": parity,
-        "parity_characters": len(messages[-1]) if cast else 0,
+        "parity_characters": len(messages[-1]) if parity else 0,
         "characters": sum(map(len, messages)),
         "outgoing": len(messages),
     }
