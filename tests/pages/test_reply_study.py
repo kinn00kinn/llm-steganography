@@ -20,13 +20,15 @@ MODES = {"neutral", "sampled", "embedded"}
 def test_replies_match_reviewed_conversations() -> None:
     assert sha256(STUDY.read_bytes()).hexdigest() == REVIEWED
     study = json.loads(STUDY.read_bytes())
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = (ROOT / "records.html").read_text(encoding="utf-8")
     section = html.split('id="brief-chat"', 1)[1].split("</section>", 1)[0]
     threads = [
         re.findall(r'<p class="outgoing">([^<]+)</p>', card)
         for card in section.split("<details")[1:]
     ]
     assert len(threads) == 4
+    assert section.split("<details")[3].startswith(' class="tile chat-ideas" id="kamakura"')
+    assert len(threads[2]) == 27 and "小町通りかな！" in threads[2]  # noqa: RUF001
     assert len(study["replies"]) == 32
     for i, (row, order, scores) in enumerate(
         zip(study["replies"], study["review"]["order"], study["review"]["scores"], strict=True)
@@ -51,7 +53,7 @@ def test_published_ratings_and_entropy(tmp_path: Path) -> None:
         "sampled": (3.38, 3.72, 1.87),
         "embedded": (3.66, 3.94, 1.80),
     }
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = (ROOT / "records.html").read_text(encoding="utf-8")
     for mode, values in expected.items():
         row = data["conditions"][mode]
         assert row["n"] == 32
@@ -71,7 +73,7 @@ def test_published_ratings_and_entropy(tmp_path: Path) -> None:
 
 
 def test_review_uses_local_evidence_and_versioned_assets() -> None:
-    for name in ("index.html", "review.html", "model.html", "comparison.html"):
+    for name in ("index.html", "records.html", "review.html", "model.html", "comparison.html"):
         page = (ROOT / name).read_text(encoding="utf-8")
         assets = re.findall(r"\./(pages/[\w.-]+)\?v=([a-f0-9]+)", page)
         assert assets

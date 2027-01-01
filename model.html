@@ -12,24 +12,26 @@
       content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     >
     <title>llm-steganography — 実モデルで試す</title>
-    <link rel="stylesheet" href="./pages/site.css?v=d8c555967215">
+    <link rel="stylesheet" href="./pages/site.css?v=7355bd0a463a">
   </head>
   <body>
     <a class="skip-link" href="#main-content">本文へ移動</a>
 
     <header class="site-header">
       <nav class="header-inner" aria-label="メインナビゲーション">
-        <a class="brand" href="./" aria-label="トップページへ">
-          <span class="brand-mark" aria-hidden="true">LS</span>
+        <a class="brand" href="./" aria-label="llm-steganography トップへ">
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+            <path fill="currentColor" d="M8 2h18a6 6 0 016 6v13a6 6 0 01-6 6h-9l-9 6v-6a6 6 0 01-6-6V8a6 6 0 016-6"/>
+            <path stroke="#bdf9a3" stroke-width="3" d="M9 11h16M9 18h7m3 0h4"/>
+          </svg>
           <span>llm-steganography</span>
         </a>
         <div class="header-links">
-          <a href="./#chat">会話デモ</a>
-          <a href="./comparison.html">方式比較</a>
-          <a href="./model.html">実モデル</a>
-          <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">
-            GitHub <span aria-hidden="true">↗</span>
-          </a>
+          <a href="./#chat">デモ</a>
+          <a href="./#compare">比較</a>
+          <a href="./#phases">進捗</a>
+          <a href="./model.html">PCで試す</a>
+          <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">GitHub ↗</a>
         </div>
       </nav>
     </header>
@@ -37,49 +39,45 @@
     <main id="main-content">
       <section class="section" id="local-chat" aria-labelledby="local-chat-title">
         <div class="section-heading">
-          <div>
-            <p class="kicker">QWEN3 8B ／ WINDOWS x64</p>
-            <h1 id="local-chat-title">実モデルで試す</h1>
-          </div>
-          <p>手元のPCで、100文字までのメモを会話に隠せます。同じモデルと共有鍵を用意すれば、受け取った本文だけでメモを復元できます。話題や相手の発言は不要です。</p>
+          <div><p class="kicker">QWEN3 8B ／ WINDOWS x64</p>
+            <h1 id="local-chat-title">PCでメモを隠して復元する</h1></div>
+          <p>まずは公開例「ゴイゴイスー」を1案だけ。送信文と鍵を保存して、画面を開き直してから元の6文字を確認しましょう。</p>
         </div>
-        <div class="tile pilot-panel">
-          <div class="pilot-checks">
-            <h3>初回は PowerShell で次の3行を実行</h3>
-            <pre><code>git clone https://github.com/kinn00kinn/llm-steganography.git
+        <div class="tile pilot-checks">
+          <h2>1　ローカル版を起動する</h2>
+          <p>Windows x64 と <a href="https://git-scm.com/downloads/win">Git</a>、初回のネット接続が必要です。空き容量は12 GB以上を推奨します。試験機は RTX 4060 Laptop 8 GB、メモリ16 GB です。</p>
+          <p>初回は PowerShell で次の3行を実行します。</p>
+          <pre><code>git clone https://github.com/kinn00kinn/llm-steganography.git
 Set-Location llm-steganography
 .\start-chat.cmd</code></pre>
-            <dl>
-              <div><dt>用意するもの</dt><dd>Windows x64、<a href="https://git-scm.com/downloads/win">Git</a>、初回のネット接続。試験機は RTX 4060 Laptop 8 GB、メモリ16 GB。空き容量は12 GB以上が目安です。</dd></div>
-              <div><dt>起動する</dt><dd>uv 0.11.32、Python 3.12.10、依存パッケージを準備し、PC内の 127.0.0.1 でサイトを開きます。自動で開かない場合は端末に出たURLを使います。次回からは start-chat.cmd をダブルクリック。終了は端末で Ctrl+C です。</dd></div>
-              <div><dt>モデルを取得</dt><dd>Qwen3 を使う方式を初めて実行したときに準備します。既存ファイルを利用できない場合は <a href="https://ollama.com/huihui_ai/qwen3-abliterated:8b-v2-q4_K_M">huihui_ai/qwen3-abliterated:8b-v2-q4_K_M</a>（約5.0 GB）と <a href="https://github.com/ollama/ollama/releases/tag/v0.30.11">Ollama 0.30.11</a> の推論用ファイル（約1.5 GB）を自動取得し、SHA-256 を照合します。安全性の調整を弱めた派生モデルのため、不適切な表現が出ることがあります。</dd></div>
-              <div><dt>会話を作る</dt><dd>「自由文 ／ Qwen3」で短いメモを入力します。共有済みの .key があれば選び、初回は候補数を1案にして「会話を作る」を押してください。鍵が空欄なら新しく発行します。</dd></div>
-              <div><dt>保存する</dt><dd>「会話を保存 .txt」で自分の発言を1行1通で保存します。鍵を共有済みなら、渡すのはこの本文だけです。鍵を新しく作ったときは「共有鍵を保存 .key」も押してください。</dd></div>
-              <div><dt>ファイルから復元</dt><dd>ローカル版の「ファイルから復元」で .txt と .key を選び、「メモを復元」を押します。会話の方式は自動で判定します。ファイル名を変えても復元できます。</dd></div>
-              <div><dt>耐性テスト</dt><dd>元の2ファイルを選び、「耐性テスト」を押します。会話のコピーを使って、1通抜けても読めるか、書き換えた会話を拒否できるかを確かめます。復元のために追加した文字数も分かります。</dd></div>
-            </dl>
-          </div>
-          <p class="pilot-note">2つのファイルがそろうとメモを読めます。会話と鍵は別々の経路で渡してください。自由入力とファイルの読み込みはローカル版だけで使えます。<a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/chat-selection.md#local-files">復元できないときの確認事項</a></p>
+          <p>uv 0.11.32 と Python 3.12.10 の環境を準備します。ブラウザが自動で開かない場合は端末に表示された URL を開いてください。終了は端末で Ctrl+C、次回からは start-chat.cmd をダブルクリックします。</p>
+          <h2>2　自由文を作る</h2>
+          <ol>
+            <li>「自由文 ／ Qwen3」を選び、メモに「ゴイゴイスー」と入力します。入力は正規化（NFC）後100文字まで。実験には公開しても困らない文を使いましょう。</li>
+            <li>候補数の上限を「1」にします。共有鍵が空欄なら、その回の鍵が発行されます。手元に共有済みの .key があれば、ここで選びます。</li>
+            <li>「取得して会話を作る」または「会話を作る」を押します。生成と復元の確認には数分かかることがあります。</li>
+          </ol>
+          <p>初回は必要に応じて <a href="https://ollama.com/huihui_ai/qwen3-abliterated:8b-v2-q4_K_M">huihui_ai/qwen3-abliterated:8b-v2-q4_K_M</a> と Ollama 0.30.11 の推論用ファイルを自動取得します（最大約6.5 GB）。安全性に関する調整を弱めた派生モデルのため、不適切な表現が出る場合があります。</p>
+          <h2>3　本文と鍵を保存する</h2>
+          <p>再読み込みの前に「会話を保存 .txt」と、新しく鍵を発行した場合は「共有鍵を保存 .key」を押します。本文は自分の送信文だけが1行1通で並びます。編集せず保存し、共有する場合は鍵を別の経路で渡してください。</p>
+          <h2>4　ファイルから復元する</h2>
+          <p>同じ版の画面を開き直し、「ファイルから復元」で .txt と .key を選び「メモを復元」を押します。「ゴイゴイスー」と表示されれば成功です。生成ごとに乱数を使うため、送信文や字数は毎回変わります。</p>
+          <p>復元できないときは、2つのファイルの組み合わせ、全通の順番と句読点、プログラム・モデルの版と推論条件を確認してください。自由文には全通が必要です。<a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/chat-selection.md#local-files">復元と耐性テストの詳細 ↗</a></p>
         </div>
-        <details class="tile chat-ideas">
-          <summary>どうやって会話に隠す？　自由文と比較用の方式</summary>
-          <p>標準の「自由文」では、まずメモを圧縮して共有鍵で暗号化します。次に Qwen3 が直前の送信文から次の語を予測し、暗号文のビット列に応じて候補を一つずつ選びます。</p>
-          <p>受け取った側は、同じモデルで先頭から候補を計算し直し、実際に使われた語からビット列を取り出します。認証に成功するとメモが読めます。復元には全通が必要です。話題の希望は送る側の採点だけに使います。</p>
-          <p>自由文は標準で最大4案、上限は1・4・16・64・256案から選べます。完全に復元できた候補を長さや重複、評価点で比べ、採用案をモデル再起動後にも確かめます。<a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/open-chat.md">実装の確認手順と実測値</a></p>
-          <p>比較用の「名前の提案」は1通に4人の名前を並べ、各語句を数値として読みます。Qwen3 を使うのは候補の採点だけです。「LLMなし」も選べます。どちらも受信にモデルは不要で、1通の欠落を補えます。</p>
-          <p>100文字の例を500字以内に収められたのは名前の提案です。自由文では研究を続けています。</p>
-          <p><a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/qwen3-chat.md">モデルの版と過去の台本を使った実験</a> ／ <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/reply-study.md">自然さの比較実験を再現する</a></p>
-        </details>
-        <div class="intro-actions"><a href="./#chat">固定候補で試す</a><a href="./comparison.html">実測結果を見る</a>
+        <div class="tile chat-ideas" id="repeat">
+          <h2>記事と同じ条件で4案を比較する</h2>
+          <p>自由文で候補数の上限を「4」にして、「条件を満たしたら途中で終了」のチェックを外します。復元できた案を長さや重複、評価点で比較し、採用案はモデルの再起動後にも復元します。約195秒はこの試行全体の記録です。</p>
+          <p><a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/open-chat.md">採用条件と検証記録 ↗</a>　<a href="./#phases">次の課題を見る →</a></p>
         </div>
       </section>
     </main>
     <footer>
       <div class="footer-inner">
-        <span>公開用の架空サンプルのみを掲載しています。</span>
+        <span>llm-steganography</span>
         <div>
-          <a href="./pages/data/phase-results.json">結果JSON</a>
-          <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/SECURITY.md">Security</a>
+          <a href="./records.html">過去の実験記録</a>
+          <a href="./pages/data/phase-results.json">進捗データ</a>
+          <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/SECURITY.md">鍵の管理</a>
         </div>
       </div>
     </footer>

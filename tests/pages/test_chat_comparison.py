@@ -55,8 +55,23 @@ def test_public_metrics_and_example_are_consistent() -> None:
                 assert all(book[j % len(book)].pattern.fullmatch(m) for j, m in enumerate(messages))
     home = (ROOT / "index.html").read_text(encoding="utf-8")
     assert 'id="chat-join"' in home and 'id="boundaries"' in home
-    for mode in ("browser", "fixed", "v6"):
-        assert f"{rows[0][mode]['characters']:,}字" in home
+    assert 'id="compare"' in home and "台本あり" in home
+    assert 'id="conversation"' in home
+    first = rows[0]
+    assert first["fixed"]["bits"] == first["v6"]["bits"] == 656
+    assert first["fixed"]["characters"] - first["v6"]["characters"] == 634
+    assert f"{first['browser']['characters']:,}字" in (ROOT / "comparison.html").read_text(
+        encoding="utf-8"
+    )
+    pair = (ROOT / "pages/transcripts.js").read_bytes()
+    revision = sha256(pair).hexdigest()[:12]
+    for source in ("site.js", "comparison.js"):
+        code = (ROOT / "pages" / source).read_text(encoding="utf-8")
+        assert f"./transcripts.js?v={revision}" in code
+        assert "showPair(" in code and "./pages/data/chat-comparison.json" in code
+    assert b"innerHTML" not in pair
+    assert b"study.trials[0]" in pair and b"record.messages" in pair
+    assert b"column(fixed," in pair and b"column(v6," in pair
     page = (ROOT / "comparison.html").read_text(encoding="utf-8")
     script = (ROOT / "pages/comparison.js").read_bytes()
     assert f"comparison.js?v={sha256(script).hexdigest()[:12]}" in page

@@ -11,109 +11,80 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     >
-    <title>llm-steganography — 日本語の会話で試す</title>
-    <link rel="stylesheet" href="./pages/site.css?v=d8c555967215">
-    <script type="module" src="./pages/chat.js?v=989c7cf31514"></script>
-    <script src="./pages/site.js?v=07e0fcbe76fc" defer></script>
+    <title>日本語の会話にメモを隠す | llm-steganography</title>
+    <link rel="stylesheet" href="./pages/site.css?v=7355bd0a463a">
+    <script type="module" src="./pages/chat.js?v=d539a071b4c1"></script>
+    <script type="module" src="./pages/site.js?v=8ca5b6a925fe"></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">本文へ移動</a>
 
     <header class="site-header">
       <nav class="header-inner" aria-label="メインナビゲーション">
-        <a class="brand" href="#top" aria-label="ページの先頭へ">
-          <span class="brand-mark" aria-hidden="true">LS</span>
+        <a class="brand" href="./" aria-label="llm-steganography トップへ">
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+            <path fill="currentColor" d="M8 2h18a6 6 0 016 6v13a6 6 0 01-6 6h-9l-9 6v-6a6 6 0 01-6-6V8a6 6 0 016-6"/>
+            <path stroke="#bdf9a3" stroke-width="3" d="M9 11h16M9 18h7m3 0h4"/>
+          </svg>
           <span>llm-steganography</span>
         </a>
         <div class="header-links">
-          <a href="#chat">会話デモ</a>
-          <a href="./comparison.html">方式比較</a>
-          <a href="./model.html">実モデル</a>
-          <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">
-            GitHub <span aria-hidden="true">↗</span>
-          </a>
+          <a href="./#chat">デモ</a>
+          <a href="./#compare">比較</a>
+          <a href="./#phases">進捗</a>
+          <a href="./model.html">PCで試す</a>
+          <a class="github-link" href="https://github.com/kinn00kinn/llm-steganography">GitHub ↗</a>
         </div>
       </nav>
     </header>
-
     <main id="main-content">
-      <section class="intro-grid" id="top" aria-labelledby="page-title">
-        <div class="tile intro-copy">
-          <p class="kicker">LLM STEGANOGRAPHY ／ 日本語の会話</p>
-          <h1 id="page-title">会話に言葉を<br>隠せるか。</h1>
-          <p class="intro-lead">いつものチャットに、二人だけが読めるメモを隠せるでしょうか。大規模言語モデル（LLM）が予測した言葉から、暗号文に合わせて次の言葉を選びます。この方法を「LLMステガノグラフィ」と呼びます。</p>
-          <p class="intro-lead"><a href="https://aclanthology.org/D19-1115/">Ziegler らの研究</a>を参考に、日本語の返信を合計400〜500字に収め、同じ鍵を持つ相手がメモを取り出せるか試しています。</p>
+      <section class="hero" id="top" aria-labelledby="page-title">
+        <div>
+          <p class="kicker">LLM STEGANOGRAPHY</p>
+          <h1 id="page-title">日本語の会話に<br>メモを隠す。</h1>
+          <p class="lead">LLM が予測する「次の言葉」を選んで、暗号化したメモを日本語の送信文に埋め込む実験です。同じモデル・推論条件と共有鍵を使い、送信文の全文からメモを取り出します。</p>
           <div class="intro-actions">
-            <a class="primary-action" href="#chat">ブラウザで試す</a>
-            <a href="./model.html" id="local-chat">実モデルで試す</a>
+            <a class="primary-action" href="#chat">ブラウザで試す ↓</a>
+            <a href="./model.html">PCで Qwen3 を動かす →</a>
           </div>
         </div>
-        <aside class="tile progress-card" aria-labelledby="example-title">
-          <p class="kicker" id="example-title">鎌倉旅行の相談 ／ Qwen3 v6</p>
-          <p class="quote-question">相手　朝は何時ごろにする？</p>
-          <p class="quote-answer">自分　朝は7時半くらいに集合するか？</p>
-          <p>自分の返信28通、計426字から、48文字のメモを復元できました。</p>
-          <p>不自然な言い回しもあります。読んだ人が秘密に気づくかは未検証です。</p>
-          <a class="text-link" href="./comparison.html#selection">1通抜けても読めた100文字の実験 →</a>
-        </aside>
-      </section>
-
-      <section class="section" id="how" aria-labelledby="how-title">
-        <div class="section-heading">
-          <div><p class="kicker">仕組み ／ 共有鍵方式</p><h2 id="how-title">送るのは、返信の本文だけ</h2></div>
-          <p>二人で先に鍵を共有し、使うモデルと方式の版、相手の質問とその順番をそろえます。鍵はチャットに書きません。</p>
+        <div id="how" class="lesson">
+          <p class="kicker">仕組みを試す　/　説明用の確率</p>
+          <p class="sentence">明日は駅<mark id="word">に</mark><span id="ending">集合しよう。</span></p>
+          <div class="interval" role="group" aria-label="語を選んで対応するビットを確認">
+            <button type="button" aria-pressed="false" data-end="待ち合わせよう。"><b>で</b>50%</button>
+            <button type="button" aria-pressed="true" data-end="集合しよう。"><b>に</b>25%</button>
+            <button type="button" aria-pressed="false" data-end="歩こう。"><b>まで</b>25%</button>
+          </div>
+          <div class="prefixes" aria-hidden="true"><span>0</span><span>10</span><span>11</span></div>
+          <p class="reading" aria-live="polite">「に」を読むと、先頭のビットは <b>10</b></p>
+          <p class="hint">語を選んでみてください。実際は文脈と鍵に応じて、候補とビットの対応が変わります。</p>
         </div>
-        <figure class="tile pilot-panel flow-figure">
-          <figcaption>送信者から受信者へ</figcaption>
-          <ol class="flow">
-            <li><small>送る人 ①</small><b>メモを暗号化する</b><p>メモを圧縮し、共有鍵から作った暗号用の鍵で暗号化します。</p></li>
-            <li><small>送る人 ②</small><b>言葉を選ぶ</b><p>暗号文と長さなどの情報を0と1で表し、埋め込み用の鍵を使って候補から言葉を選びます。</p></li>
-            <li><small>チャット</small><b>返信を順に送る</b><p>「行きたいよ！」<br>「朝は7時半くらいに集合するか？」<br>ほか26通</p></li>
-            <li><small>受け取る人 ①</small><b>返信を読み取る</b><p>同じ質問と会話の流れから候補を再計算し、届いた言葉を0と1に戻します。</p></li>
-            <li><small>受け取る人 ②</small><b>メモを復号する</b><p>鍵を使って暗号文を検査します。認証に成功したときだけメモを表示します。</p></li>
-          </ol>
-          <p class="pilot-note">返信のまとまりが暗号文を表します。LLM に渡すのは会話の文脈だけで、メモの内容は渡しません。</p>
-        </figure>
-        <details class="tile chat-ideas" id="boundaries">
-          <summary>どこまでが1通？　メモの終わりはどう分かる？</summary>
-          <p><b>吹き出し1つが1通です。</b> 自分が送った本文だけを、順番どおりに1行ずつ並べます。相手の質問、名前、時刻は入れません。</p>
-          <pre><code>行きたいよ！
-朝は7時半くらいに集合するか？</code></pre>
-          <p>鎌倉旅行の相談では「。」「！」「？」のどれかで1通を終えます。固定候補版は1通の途中にも句読点が入るので、記号で切ると読み間違えます。画面上の自動折り返しはそのままで構いません。</p>
-          <p>メモ全体の長さは、暗号化したデータの先頭部分に記録します。受信側は必要な分を読み、残りの文末も確認してから認証します。最後に合図の言葉を付ける必要はありません。</p>
-          <p>ブラウザのデモと鎌倉旅行の相談は全通が必要です。<a href="./comparison.html#selection">名前の相談</a>では1通の欠落を補えます。どの方式も対象の範囲は自分で指定します。</p>
-        </details>
-        <details class="tile chat-ideas" id="security">
-          <summary>何を守れる？　情報セキュリティの三要素</summary>
-          <p>例えば、旅行の相談に、二人だけで読みたい短いメモを載せるとします。返信が読まれてもメモの内容を知られにくくし、さらにメモの存在自体に気づかれにくくするのが狙いです。</p>
-          <div class="pilot-checks"><dl>
-            <div><dt>機密性</dt><dd>読んでよい人だけが内容を読めること。暗号化でメモを守ります。鍵が漏れたり、端末上で原文を見られたりすると守れません。文章の癖や送信量から秘密を疑われる可能性もあります。</dd></div>
-            <div><dt>完全性</dt><dd>勝手な変更に気づけること。暗号文の変更は認証タグで検査します。共有鍵を持つ人の区別や、返信の全表現の真正性、過去の会話の再送まで保証する仕組みではありません。</dd></div>
-            <div><dt>可用性</dt><dd>必要なときに使えること。1通の欠落や順序の違い、モデルの更新、鍵の紛失で復元できなくなることがあります。元の本文と順序、実行環境の維持が必要です。</dd></div>
-          </dl></div>
-          <p>三要素の定義は <a href="https://csrc.nist.gov/pubs/fips/199/final">NIST FIPS 199</a> を参照。秘密を隠した事実に気づかれにくいかは、別の評価項目です。実際の機密には使わないでください。</p>
-        </details>
-        <details class="tile chat-ideas" id="literature">
-          <summary>先行研究と、この実験が確かめたいこと</summary>
-          <p>文章の語句を置き換える方法から、確率に沿って文章を生成する方法へ研究が広がりました。<a href="https://aclanthology.org/D19-1115/">Ziegler ら（2019）</a>は言語モデルと算術符号を組み合わせ、生成文を人がどう読むかを調べました。<a href="https://aclanthology.org/2020.emnlp-main.22/">Shen ら（2020）</a>は符号化を状況に合わせて調整し、埋め込める量と統計的な見分けにくさを調べています。</p>
-          <p>本研究で知りたいのは、日本語の短いやり取りを何通重ねれば、一般的なノートPC用GPUで実用的な時間内に秘密文を復元できるかです。当面の目安は自分が送る合計400〜500字。相手の質問は両者が共有する台本です。実際の自由な会話や検出耐性は未検証です。</p>
-        </details>
       </section>
 
-
+      <section class="result-strip" id="results" aria-label="Qwen3 自由文の実測結果">
+        <div>
+          <h2>自由文で復元に成功</h2>
+          <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/open-chat.md">RTX 4060 Laptop 8 GB の記録 ↗</a>
+        </div>
+        <div><strong>6<small>文字</small></strong>ゴイゴイスー</div>
+        <div><strong>189<small>字</small></strong>採用した送信文の合計</div>
+        <div><strong>約195<small>秒</small></strong>4案の生成・採点と復元検証</div>
+      </section>
+      <p class="caption">4案（229、232、213、189字）すべてで原文に一致。採用案はモデル再起動後にも復元しました。<a href="#phases">次の目標は100文字を500字以内に →</a></p>
 
       <section class="section" id="chat" aria-labelledby="chat-title">
         <div class="section-heading">
           <div>
-            <p class="kicker">固定候補で検証 ／ LLM 推論なし</p>
-            <h2 id="chat-title">4択で暗号文を運ぶ</h2>
+            <p class="kicker">01　ブラウザデモ ／ LLM 推論なし</p>
+            <h2 id="chat-title">メモを隠して、取り出す</h2>
           </div>
-          <p>緑の吹き出しが自分の返信です。「新しい鍵で再生成」を押すと、同じメモでも表現が変わります。下の欄で1通目と2通目をつないでみてください。</p>
+          <p>固定の4択で作った緑の返信からメモを復元します。冒頭を変えて、元に戻してみてください。<a href="./model.html">自由入力と Qwen3 はPC版へ →</a></p>
         </div>
         <div class="tile chat-panel">
           <div class="chat-tools">
             <fieldset id="chat-controls" disabled>
-              <legend>文字数別に暗号化を試す</legend>
+              <legend>隠すメモを選ぶ</legend>
               <div class="chat-actions">
                 <select id="chat-sample" aria-label="秘密文の選択"></select>
                 <button type="button" id="chat-generate">新しい鍵で再生成</button>
@@ -121,14 +92,19 @@
               <p class="chat-source">原文　<span id="chat-source"></span></p>
               <p id="chat-count"></p>
               <p id="chat-status" role="status">会話を準備中です。JavaScript と HTTPS が必要です。</p>
-              <details class="chat-receipt">
+              <div class="chat-actions">
+                <button type="button" id="chat-edit">冒頭を変える</button>
+                <button type="button" id="chat-wrong">別の鍵で試す</button>
+                <button type="button" id="chat-restore">元に戻す</button>
+              </div>
+              <details id="boundaries" class="chat-receipt">
                 <summary>1行ずつ表示して、区切りを変えてみる</summary>
-                <p>1行が1通です。先頭の改行を消すと、本文の文字が同じでも復号に失敗します。「元の文と鍵で復号」で戻せます。</p>
+                <p>1行が1通です。先頭の改行を消すと、本文の文字が同じでも復号に失敗します。「元に戻す」で戻せます。</p>
                 <textarea rows="5" id="chat-lines" readonly aria-label="自分の返信のみ、1行に1通" wrap="off"></textarea>
                 <div class="chat-actions"><button type="button" id="chat-join">最初の2通をつなぐ</button></div>
               </details>
               <details class="chat-receipt">
-                <summary>最初の2ビットを見る ／ どうやって24通になる？</summary>
+                <summary>4択で2ビットを運ぶ仕組み</summary>
                 <p>① 毎回、新しい共有鍵を作ります。原文を暗号化し、長さや復号に必要な乱数などを加えて、0と1の列にします。</p>
                 <p>② 先頭から2ビットずつ読み、4つの言い方のうち1つを選びます。下は今回の生成時の冒頭です。太字が選ばれた言葉です。</p>
                 <div id="chat-bits"></div>
@@ -136,11 +112,6 @@
                 <p>④ 受信側は画面の返信から逆に2ビットずつ取り出し、認証して復号します。下の検証欄で送受信のデータが一致したか確認できます。</p>
                 <p>例「ゴイゴイスー」は UTF-8 で18バイト。暗号化で使う乱数12、ヘッダー2、認証タグ16を加えて48バイト。384ビット ÷ 16 で24通です。</p>
               </details>
-              <div class="chat-actions">
-                <button type="button" id="chat-edit">冒頭を変える</button>
-                <button type="button" id="chat-wrong">別の鍵で復号</button>
-                <button type="button" id="chat-restore">元の文と鍵で復号</button>
-              </div>
               <details class="chat-receipt">
                 <summary>計算結果を自分で検証する</summary>
                 <p>新しい受信処理に渡すのは、画面の送信文、鍵、方式の版だけです。受信側は語句表を別に読み込みます。原文と送信側のハッシュは復号後の照合にだけ使います。</p>
@@ -162,757 +133,79 @@
             </fieldset>
             <details>
               <summary>仕組みと制約</summary>
-              <p>表の文字数と実測が違う例は両方を表示します。106字は100字と6字に分けて暗号化し、両方の認証後に結合します。候補は語句表 chat-v1 から選びます。Qwen3 の推論や LINE への送信は行いません。再検証は表示中の返信を使い、変更のテストは毎回元の会話から始めます。</p>
+              <p>このデモは圧縮を行わないため、PC版と字数が異なります。106字は100字と6字に分けて暗号化し、両方の認証後に結合します。候補は語句表 chat-v1 から選びます。Qwen3 の推論や LINE への送信は行いません。再検証は表示中の返信を使い、変更のテストは毎回元の会話から始めます。</p>
               <p>一時鍵をブラウザ内で生成し、HKDF-SHA-256 で用途を分離。AES-256-GCM で暗号化し、4択の整数 Range Coding で1通につき16ビットを埋めます。指定6文は可変長の chat-v2、短文の基準例は固定長の chat-v1 です。実モデル版とは暗号方式・候補・版番号が異なり、相互に復号できません。固定候補の自然さや検出されにくさは未評価です。</p>
               <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/adr/006-chat-v1.md">仕様と検証手順 ↗</a>
             </details>
           </div>
           <div class="chat-thread" id="chat-thread" tabindex="0" role="region" aria-label="週末の予定を相談する会話。左が相手、右が自分"></div>
         </div>
-        <details class="tile chat-ideas" id="situations">
-          <summary>会話のシチュエーション案を見る（20件）</summary>
-          <p>会話の書き出しと、やり取りを続ける話題の例です。デモで使用するのは1番のパン屋巡りです。以下の文例には秘密文を埋め込んでいません。</p>
-          <ol>
-              <li><strong>週末のパン屋巡り</strong><p>相手「土曜、どっか行かない？」<br>自分「この前話してた川沿いのパン屋、行ってみない？」</p><small>続きの話題　待ち合わせ、雨天の代案、帰りの寄り道</small></li>
-              <li><strong>映画のレイトショー</strong><p>相手「金曜の夜、あの映画まだやってる？」<br>自分「駅前の映画館なら、仕事終わりでも間に合いそう」</p><small>続きの話題　上映時間、座席、夕食</small></li>
-              <li><strong>ライブ帰りの合流</strong><p>相手「先に会場出たけど今どの辺？」<br>自分「まだ物販の列にいる！ 先に駅の方行ってて」</p><small>続きの話題　目印、混雑、帰りの電車</small></li>
-              <li><strong>初めてのキャンプ</strong><p>相手「テント以外に何持ってけばいい？」<br>自分「夜冷えるみたいだから、ブランケット一枚あるといいかも」</p><small>続きの話題　持ち物、買い出し、車の分担</small></li>
-              <li><strong>朝の散歩</strong><p>相手「明日もちょっと歩く？」<br>自分「うん、昨日の続きで橋の向こうまで行ってみたい」</p><small>続きの話題　起床時間、散歩道、朝ごはん</small></li>
-              <li><strong>日帰り温泉</strong><p>相手「今度の休み、温泉行く話どうする？」<br>自分「行きたい！ 送迎バスがあるとこ見つけたよ」</p><small>続きの話題　行き方、タオルの貸し出し、帰りの時間</small></li>
-              <li><strong>友人の誕生日</strong><p>相手「プレゼントもう決めた？」<br>自分「前に欲しがってたマグ、まだ売ってるかな」</p><small>続きの話題　色選び、予算、渡すタイミング</small></li>
-              <li><strong>久しぶりの同窓会</strong><p>相手「今のところ何人来られそう？」<br>自分「昨日ふたりから返事きたから、いま八人だよ」</p><small>続きの話題　お店の広さ、日程、出欠の確認</small></li>
-              <li><strong>持ち寄りごはん</strong><p>相手「明日なに作ってく？」<br>自分「ポテサラにしようかな。誰かとかぶってない？」</p><small>続きの話題　献立、人数、取り皿</small></li>
-              <li><strong>家族の買い物</strong><p>相手「帰りスーパー寄れる？」<br>自分「寄れるよ。冷蔵庫に卵まだあったっけ」</p><small>続きの話題　在庫、夕食、売り切れ時の代案</small></li>
-              <li><strong>宅配便の受け取り</strong><p>相手「今日の荷物って何時に来る？」<br>自分「夕方の枠にしたよ。帰るの間に合いそう？」</p><small>続きの話題　帰宅予定、置き場所、箱の片付け</small></li>
-              <li><strong>引っ越しの手伝い</strong><p>相手「段ボールまだ足りてる？」<br>自分「本を詰めたらもう残り二枚になっちゃった」</p><small>続きの話題　資材、車の到着、休憩</small></li>
-              <li><strong>猫のお世話</strong><p>相手「ごはんあげた？」<br>自分「うん、さっき完食して今は窓際で寝てるよ」</p><small>続きの話題　食事の様子、おもちゃ、帰宅予定</small></li>
-              <li><strong>ゼミの発表準備</strong><p>相手「スライドの最後、見てもらえる？」<br>自分「見たよ。写真がある方が説明しやすそう」</p><small>続きの話題　図の配置、担当、通し練習</small></li>
-              <li><strong>授業ノートの貸し借り</strong><p>相手「昨日の板書、最後まで写せた？」<br>自分「最後の図だけ写真に撮ったよ。あとで一緒に見る？」</p><small>続きの話題　抜けた箇所、空きコマ、返却</small></li>
-              <li><strong>部活の練習試合</strong><p>相手「明日の体育館ってどっちだっけ？」<br>自分「校門から遠い方！ 去年もそこでやったよ」</p><small>続きの話題　道順、持ち物、集合</small></li>
-              <li><strong>在宅勤務の昼休み</strong><p>相手「今日お昼ちょっと外出ない？」<br>自分「出たい！ 午前の打ち合わせがあと少しで終わる」</p><small>続きの話題　休憩時間、混み具合、テイクアウト</small></li>
-              <li><strong>写真の整理</strong><p>相手「旅行の写真、もう見た？」<br>自分「今見てる。夕方の海、思ったよりきれいに撮れてた」</p><small>続きの話題　お気に入り、アルバム、印刷</small></li>
-              <li><strong>ゲームの協力プレイ</strong><p>相手「今夜ちょっと続きやらない？」<br>自分「やろう。昨日のボス、もう一回だけ挑戦したい」</p><small>続きの話題　開始時間、役割、切り上げ時</small></li>
-              <li><strong>ベランダ菜園</strong><p>相手「この前のバジル、芽出た？」<br>自分「出たよ！ 朝見たら小さい葉っぱが二つ並んでた」</p><small>続きの話題　鉢の置き場所、成長、収穫後の料理</small></li>
-          </ol>
-        </details>
       </section>
 
       <section class="section" id="compare" aria-labelledby="compare-title">
         <div class="section-heading">
-          <div><p class="kicker">48文字のメモ ／ 1回目の実測</p><h2 id="compare-title">LLMを使うと何が変わる？</h2></div>
-          <p>同じメモを同じ方法で圧縮・暗号化しても、言葉の選び方で返信の長さが変わります。字数には自分が送った本文だけを数えています。</p>
+          <div><p class="kicker">02　送信文の比較 ／ 台本あり</p><h2 id="compare-title">LLM でどれだけ短くなる？</h2></div>
+          <p>同じ48文字のメモを圧縮・暗号化し、どちらも656ビットを埋め込みました。下は自分が送る日本語の本文です。</p>
         </div>
-        <div class="tile pilot-panel">
-          <ol class="pilot-steps">
-            <li><span>公開デモ ／ 固定候補</span><strong>2,256字</strong><p>圧縮なし、87通</p></li>
-            <li><span>手元のPC ／ 固定候補</span><strong>1,060字</strong><p>圧縮あり、41通</p></li>
-            <li><span>手元のPC ／ Qwen3 v6</span><strong>426字</strong><p>圧縮あり、28通</p></li>
-          </ol>
-          <p class="pilot-note">手元のPCで比べた2方式は、どちらも656ビットを運びました。別の実験では、<a href="./comparison.html#selection">登場人物の名前を出し合う会話</a>で100文字を441字に収めました。<a class="text-link" href="./comparison.html">会話の全文・圧縮率・復号の結果を見る →</a></p>
+        <div class="pair" id="conversation">
+          <p role="status">送信文を読み込んでいます。JavaScript が必要です。</p>
         </div>
+        <p class="caption">48文字の初回試行です。質問と話題も異なるため、LLM 単独の効果や自然さの差は判断できません。時間には復号・拒否試験と、Qwen3 の場合はモデルの照合・起動も含みます。</p>
+        <a href="./comparison.html">全9試行と公開デモの結果を見る →</a>
       </section>
 
-      <details class="tile archive">
-        <summary>以前の研究記録 ／ 日本語の自然さ・話題別の情報量・v6 の設計</summary>
-      <section class="section" id="evaluation" aria-labelledby="eval-title">
-        <div class="section-heading">
-          <div><p class="kicker">日本語の自然さ ／ v4 の予備評価</p><h2 id="eval-title">どの段階で不自然になる？</h2></div>
-          <p>鎌倉の相談4件の冒頭8往復から、同じ履歴と質問に対する返信を3種類ずつ比較しました。条件名を伏せて1つのAIが採点した結果です。人による採点はこれからです。</p>
-        </div>
-        <div class="tile pilot-panel">
-          <ol class="pilot-steps">
-            <li><span>A ／ 元の確率で抽選</span><strong>4.09 / 5</strong><p>埋め込みなし。返答の適切さ 4.41</p></li>
-            <li><span>B ／ 短い候補を優先</span><strong>3.38 / 5</strong><p>埋め込みなし。返答の適切さ 3.72</p></li>
-            <li><span>C ／ 同じ規則で埋め込み</span><strong>3.66 / 5</strong><p>復号済みの返信。適切さ 3.94</p></li>
-          </ol>
-          <div class="pilot-checks">
-            <h3>まず候補の重み付けを見直す</h3>
-            <p>自然さは A から B で平均0.72点下がり、B から C では0.28点上がりました。今回、埋め込みを加えた段階で平均点の低下は見られません。暗号化だけの影響や、埋め込みで日本語が改善するとは判断できません。</p>
-            <a class="text-link" href="./review.html">条件名を隠して自分で採点する →</a>
-          </div>
-        </div>
-        <details class="tile chat-ideas">
-          <summary>評価方法・限界・数値データ</summary>
-          <p>各条件32件。直前の最大3往復を実測会話にそろえ、同じ質問への次の1通を比べました。A は v4 の候補に限定して元の確率を振り直した対照、B は v4 の確率から抽選、C は実際に暗号文を埋め込んだ v4 です。A も語彙や文字種に制限があります。</p>
-          <p>採点は日本語の自然さと、直前の会話に合った返答かを各1〜5点で評価。順序を入れ替えて提示しましたが、履歴から推測できる場合もあります。32件は独立した32会話ではありません。質問への適合や読者の印象を1つの自動指標で代用しません。</p>
-          <p>元の候補確率で見た選択の意外さは、1字あたり A 0.71、B 1.87、C 1.80ビットでした。値が大きいほどモデルが選びにくい語を使っています。埋め込めたビット数とは異なります。</p>
-          <p><a href="https://aclanthology.org/2020.acl-main.64/">Mehri・Eskenazi（2020）</a>の対話の多面的な評価と、<a href="https://aclanthology.org/2026.aiwolfdial-1.11/">Sung ら（2026）</a>の日本語の発話評価を参考に設計した独自の予備試験です。論文のベンチマークの再現値ではありません。</p>
-          <p><a href="./pages/data/reply-study.json">全返信・採点順・得点を含むデータ</a> ／ <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/reply-study.md">計算と再試験の手順</a></p>
-        </details>
-        <details class="tile chat-ideas" id="entropy">
-          <summary>どんな話題が向いている？　選択肢の広さとエントロピー</summary>
-          <p>「うん」以外に返しようがない質問より、いくつもの自然な返事が同じくらいありそうな質問ほど、言葉選びで多くの情報を表せる可能性があります。その選択の幅を確率から測る値がエントロピーです。4択が同確率なら2ビット、1つに偏るほど小さくなります。</p>
-          <p><a href="https://aclanthology.org/2026.eacl-long.36/">Huang ら（2026）</a>は元の分布からのずれを制約しながらエントロピーを高める方法を研究しました。ここでは質問そのものを変え、4場面の各質問から3回ずつ、計24通を生成しました。</p>
-          <div class="pilot-checks"><dl>
-            <div><dt>写真散歩</dt><dd>「夕焼けの写真を撮りたい？」は平均14.45ビット。「どんな写真を撮りたい？」は26.44ビット。被写体、時間帯、理由を話せます。</dd></div>
-            <div><dt>雨の日</dt><dd>映画館に行くかの確認は15.87ビット。過ごし方の相談は25.83ビット。屋内での好みや移動時間が次の話題になります。</dd></div>
-            <div><dt>持ち寄り</dt><dd>サラダを持っていくかの確認は28.45ビット。作りたい料理の相談は33.14ビット。存在しない料理名のような語も出ました。</dd></div>
-            <div><dt>誕生日</dt><dd>マグカップの提案は25.78ビット。贈り物を自由に提案する質問は20.92ビット。質問を広げても増えるとは限りません。</dd></div>
-          </dl></div>
-          <p>ここでの値は、埋め込みなしで生成した返信1通の各ステップのエントロピーを合計した平均です。長い返信ほど増える傾向があります。実際の容量や自然さを保証しません。次は写真散歩と雨の日を優先し、1字あたりの値と読みやすさも比べます。</p>
-        </details>
-        <details class="tile chat-ideas" id="character-rate">
-          <summary>500字の中で、どこまで自然な言葉を選べる？</summary>
-          <p>48文字の例では暗号化後に656ビットを送ります。500字なら1字あたり1.312ビット、450字なら約1.458ビットが必要です。字数に余裕がある場面では、モデルが選びやすい言葉に近づけられます。</p>
-          <p>そこで、会話の途中で選択肢が少なかったときに、その後の候補の重みを少しずつ調整する案を試算しました。下の数字は公開会話の冒頭を使った予測です。復号を確認した実績は<a href="#brief-chat">別の表</a>にあります。</p>
-          <div class="pilot-checks"><dl>
-            <div><dt>現在の v4</dt><dd>2会話の候補から見積もると441字と445字。元の確率分布からのずれは1字あたり0.281と0.265ビット。</dd></div>
-            <div><dt>緩やかに調整</dt><dd>466字と473字に伸び、ずれは0.220と0.199ビットに縮みました。強く調整すると逆にずれが増えました。</dd></div>
-            <div><dt>100文字の場合</dt><dd>新潟の例の先頭100文字は1,048ビットです。500字に収めるには2.096ビット/字が必要です。暗号化前の圧縮にも改善の余地があります。</dd></div>
-          </dl></div>
-          <p>ずれは候補内の確率を比べる KL ダイバージェンスで測りました。読者が感じる自然さや検出の難しさは別に測る必要があります。この試算をもとにした v6 の<a href="./comparison.html">実験結果</a>も公開しています。</p>
-          <p><a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/character-rate.md">数式と再計算の手順</a> ／ <a href="./pages/data/character-contexts.json">376か所の候補の長さ・確率計算用データ</a></p>
-        </details>
-      </section>
-      </details>
-
-      <div class="section-heading section"><div><p class="kicker">検証記録</p><h2>実験の詳細を読む</h2></div>
-        <p><a href="./model.html">手元のPCで再現する</a>　<a href="./review.html">サイトと日本語をレビューする</a></p>
-      </div>
-
-      <details class="tile archive">
-        <summary>37・48文字を埋め込んだ会話全文と失敗例（v4・v5）</summary>
-      <section class="section" id="brief-chat" aria-labelledby="brief-chat-title">
-        <div class="section-heading">
-          <div>
-            <p class="kicker">QWEN3 8B ／ 2026.12.30 ／ v4・v5</p>
-            <h2 id="brief-chat-title">48文字を428字から復元</h2>
-          </div>
-          <p>短い返信候補を優先した v4 では、37文字と48文字の両方で送信文の合計が400〜500字に入りました。各2回の記録です。会話の自然さには課題が残っています。</p>
-        </div>
-        <div class="tile pilot-panel">
-          <table aria-label="短い返信を優先した6試行" aria-describedby="brief-explanation">
-            <thead><tr><th scope="col">原文</th><th scope="col">v4<br>1回目</th><th scope="col">v4<br>2回目</th><th scope="col">v5<br>1回目</th></tr></thead>
-            <tbody>
-              <tr data-sample="37"><th scope="row">37文字<br>600 bit</th><td class="verified">449字<span>34通</span><span>1.34 bit/字</span></td><td class="verified">451字<span>27通</span><span>1.33 bit/字</span></td><td>上限到達<span>548 bit 確定</span></td></tr>
-              <tr data-sample="48"><th scope="row">48文字<br>656 bit</th><td class="verified">428字<span>24通</span><span>1.53 bit/字</span></td><td class="verified">430字<span>27通</span><span>1.53 bit/字</span></td><td>上限到達<span>587 bit 確定</span></td></tr>
-            </tbody>
-          </table>
-          <div class="pilot-checks">
-            <h3>字数と読みやすさを別々に確かめる</h3>
-            <dl>
-              <div><dt>復号の確認</dt><dd id="brief-explanation">緑の欄はモデルを再起動して原文と完全一致し、別鍵・欠落・順序変更を拒否した記録です。字数は右側の返信だけを集計。各回で新しい鍵を使いました。</dd></div>
-              <div><dt>v4 の文末</dt><dd>鎌倉駅での集合を前提に、短い候補を優先しました。112通中106通が「！」で終わり、意味の通らない言葉や口調の変化も見られました。下の全文で確認できます。</dd></div>
-              <div><dt>v5 の上限</dt><dd>最有力候補から確率が大きく離れた語を抑え、落ち着いた口調を指定しました。37文字はあと52ビット、48文字はあと69ビットを残して生成が止まりました。どちらも復号に進めていません。</dd></div>
-              <div><dt>別の試行</dt><dd>表とは別に、v5 で19文字を20通・466字から復元できました。「！」で終わる返信は0通でしたが、2通目と3通目が同じ文になりました。</dd></div>
-            </dl>
-          </div>
-          <p class="pilot-note">以下は公開例での実測記録です。鍵は保存していません。
-            <a class="text-link" href="./model.html">手元で再試験する</a>　<a class="text-link" href="./pages/data/brief-chat.json">6試行の数値データ</a>
-          </p>
-        </div>
-        <details class="tile chat-ideas">
-          <summary>v4 ／ 37文字 ／ 1回目　送信34通・449字　全文を読む</summary>
-          <p>原文と完全一致。生成 40.88秒、復号と拒否試験 56.69秒。感嘆符で終わった返信は32通です。</p>
-          <div class="chat-thread" tabindex="0" role="region" aria-label="v4 ／ 37文字 ／ 1回目。左は固定の質問、右は生成した返信">
-            <p class="incoming">土曜日、鎌倉に遊びに行かない？</p>
-            <p class="outgoing">ええ！</p>
-            <p class="incoming">朝は何時ごろにする？</p>
-            <p class="outgoing">東口に6時半集合か！</p>
-            <p class="incoming">鎌倉駅ならどこで落ち合おうか？</p>
-            <p class="outgoing">東口で落ち合おうか！</p>
-            <p class="incoming">着いたら最初にどこ行きたい？</p>
-            <p class="outgoing">小町通りからスタートする？</p>
-            <p class="incoming">そこってどんなところ？</p>
-            <p class="outgoing">昭和風の街並みが楽しいんだよな！</p>
-            <p class="incoming">歩くなら何か持ってくものある？</p>
-            <p class="outgoing">スチーパン持ってる？</p>
-            <p class="incoming">途中で食べ歩きもしたいな、何食べたい？</p>
-            <p class="outgoing">うどん屋さんとかおしゃんなりの店巡りしてやんよ！</p>
-            <p class="incoming">お昼は何系がいい？</p>
-            <p class="outgoing">カレーライスでしょ！</p>
-            <p class="incoming">お店は予約しとく？</p>
-            <p class="outgoing">しんどいよ！</p>
-            <p class="incoming">午後は海の方にも行けるかな？</p>
-            <p class="outgoing">由比ヶ浜へゴロゴロしましょ！</p>
-            <p class="incoming">海までは何で行こう？</p>
-            <p class="outgoing">電車で行こ！</p>
-            <p class="incoming">海辺で何したい？</p>
-            <p class="outgoing">浜辺で歩きたいな！</p>
-            <p class="incoming">そういえば写真撮るの好きだったよね、何撮る？</p>
-            <p class="outgoing">パシャパシャ撮ろう！</p>
-            <p class="incoming">カメラ持ってくの？</p>
-            <p class="outgoing">持つよ！</p>
-            <p class="incoming">休憩するならどんなカフェがいい？</p>
-            <p class="outgoing">甘いの出るカフェさがすよ！</p>
-            <p class="incoming">甘いものだったら何が好き？</p>
-            <p class="outgoing">カプチノーやシロップパンケーキがイイ！</p>
-            <p class="incoming">夕方はどの辺にいたい？</p>
-            <p class="outgoing">由比ヶ浜で夕焼け見たいな！</p>
-            <p class="incoming">帰りにお土産も見たいね、何買う？</p>
-            <p class="outgoing">小木像やおにぎりがいいな！</p>
-            <p class="incoming">家族の分も買ってく？</p>
-            <p class="outgoing">うん、お母ちゃんにも小木像くれるよー！</p>
-            <p class="incoming">晩ごはんは向こうで食べる？</p>
-            <p class="outgoing">うん、長谷寺の近くでたこ焼きねえ！</p>
-            <p class="incoming">帰りは何時くらいがいい？</p>
-            <p class="outgoing">7時ごろかな！</p>
-            <p class="incoming">ちなみに雨降ったらどうする？</p>
-            <p class="outgoing">傘持たなきゃ！</p>
-            <p class="incoming">雨の日でも行けるところ知ってる？</p>
-            <p class="outgoing">海が見える展望台行くよ！</p>
-            <p class="incoming">服装どうしようかな、何着てく？</p>
-            <p class="outgoing">日傘と軽いズボン持つと安心だよ！</p>
-            <p class="incoming">靴はスニーカーでいいかな？</p>
-            <p class="outgoing">スニーカーでいいよ！</p>
-            <p class="incoming">予算はどれくらい考えとけばいい？</p>
-            <p class="outgoing">3千円程で行けるから、余計に準備しておけ！</p>
-            <p class="incoming">現金も必要かな？</p>
-            <p class="outgoing">現金は2千円程用意しておけ！</p>
-            <p class="incoming">前に鎌倉行ったのっていつ？</p>
-            <p class="outgoing">去年の春に一緒に行ったわよ！</p>
-            <p class="incoming">その時は誰と行ったの？</p>
-            <p class="outgoing">先週の木曜夜に、しょんせんとゆーと行ったわ！</p>
-            <p class="incoming">何が一番印象に残ってる？</p>
-            <p class="outgoing">小町通りで食べたあんみつが最高だったわー！</p>
-            <p class="incoming">他にも行ってみたい場所ある？</p>
-            <p class="outgoing">長谷寺の裏の細道を散歩するのねー！</p>
-            <p class="incoming">次に行くならどの季節がいいかな？</p>
-            <p class="outgoing">春や秋が一番ステキよー！</p>
-            <p class="incoming">そういえば朝ごはんは食べてく？</p>
-            <p class="outgoing">うん、朝ごはんはしっかり食べてくからねー！</p>
-            <p class="incoming">当日は起きたら連絡する？</p>
-            <p class="outgoing">じゃあ起きたら連絡するからねー！</p>
-          </div>
-        </details>
-        <details class="tile chat-ideas">
-          <summary>v4 ／ 48文字 ／ 1回目　送信24通・428字　全文を読む</summary>
-          <p>原文と完全一致。生成 32.27秒、復号と拒否試験 54.67秒。感嘆符で終わった返信は23通です。</p>
-          <div class="chat-thread" tabindex="0" role="region" aria-label="v4 ／ 48文字 ／ 1回目。左は固定の質問、右は生成した返信">
-            <p class="incoming">土曜日、鎌倉に遊びに行かない？</p>
-            <p class="outgoing">行くよ！</p>
-            <p class="incoming">朝は何時ごろにする？</p>
-            <p class="outgoing">東口で7時半がいいと思う！</p>
-            <p class="incoming">鎌倉駅ならどこで落ち合おうか？</p>
-            <p class="outgoing">東口に集合して話そうっ！</p>
-            <p class="incoming">着いたら最初にどこ行きたい？</p>
-            <p class="outgoing">小町通りのカフェでしらびもんを食べたいな！</p>
-            <p class="incoming">そこってどんなところ？</p>
-            <p class="outgoing">古びた路地裏のカフェで、あたかも幕末の話しあそぶかっ！</p>
-            <p class="incoming">歩くなら何か持ってくものある？</p>
-            <p class="outgoing">おみやげに手土産とか、お弁当持参しておけっ！</p>
-            <p class="incoming">途中で食べ歩きもしたいな、何食べたい？</p>
-            <p class="outgoing">どら焼きやもこもこパンにあんぱんがおすすめやでっ！</p>
-            <p class="incoming">お昼は何系がいい？</p>
-            <p class="outgoing">うな重や海鮮丼もおいしいから、海鮮系でしょっ！</p>
-            <p class="incoming">お店は予約しとく？</p>
-            <p class="outgoing">おいてるお店は予約するけど、なにをしらんか！</p>
-            <p class="incoming">午後は海の方にも行けるかな？</p>
-            <p class="outgoing">由比ヶ浜行くわ！</p>
-            <p class="incoming">海までは何で行こう？</p>
-            <p class="outgoing">自転車なら楽チンだが、歩くのもよかろ！</p>
-            <p class="incoming">海辺で何したい？</p>
-            <p class="outgoing">浜辺でバテックするわ！</p>
-            <p class="incoming">そういえば写真撮るの好きだったよね、何撮る？</p>
-            <p class="outgoing">小町通りの風景とか、長谷寺前の橋をな！</p>
-            <p class="incoming">カメラ持ってくの？</p>
-            <p class="outgoing">撮る予定だから持参するわ！</p>
-            <p class="incoming">休憩するならどんなカフェがいい？</p>
-            <p class="outgoing">小町通りにある木こすカフェでまったりするわ！</p>
-            <p class="incoming">甘いものだったら何が好き？</p>
-            <p class="outgoing">甘酒やあんみつ、どらきが好きでな！</p>
-            <p class="incoming">夕方はどの辺にいたい？</p>
-            <p class="outgoing">由比ヶ浜に帰ろう！</p>
-            <p class="incoming">帰りにお土産も見たいね、何買う？</p>
-            <p class="outgoing">小町通りの駄菓子屋で伝説のきょくしょんをうつわ！</p>
-            <p class="incoming">家族の分も買ってく？</p>
-            <p class="outgoing">うん、うさぎとみいの分も一緒に購入するわ！</p>
-            <p class="incoming">晩ごはんは向こうで食べる？</p>
-            <p class="outgoing">うん、でっかいらーめん屋さんでご飯うたうわ！</p>
-            <p class="incoming">帰りは何時くらいがいい？</p>
-            <p class="outgoing">朝七時前にはリビングでパチスロ遊ぶの？</p>
-            <p class="incoming">ちなみに雨降ったらどうする？</p>
-            <p class="outgoing">うん、傘持たなきゃ！</p>
-            <p class="incoming">雨の日でも行けるところ知ってる？</p>
-            <p class="outgoing">はい、長谷寺の境内は屋根あるし、でっかい川辺も歩けるわ！</p>
-            <p class="incoming">服装どうしようかな、何着てく？</p>
-            <p class="outgoing">ウエストポーチとスニーカーでえい！</p>
-          </div>
-        </details>
-        <details class="tile chat-ideas">
-          <summary>v4 ／ 37文字 ／ 2回目　送信27通・451字　全文を読む</summary>
-          <p>原文と完全一致。生成 31.42秒、復号と拒否試験 53.69秒。感嘆符で終わった返信は24通です。</p>
-          <div class="chat-thread" tabindex="0" role="region" aria-label="v4 ／ 37文字 ／ 2回目。左は固定の質問、右は生成した返信">
-            <p class="incoming">土曜日、鎌倉に遊びに行かない？</p>
-            <p class="outgoing">行くだろ！</p>
-            <p class="incoming">朝は何時ごろにする？</p>
-            <p class="outgoing">朝は7時半頃でいい？</p>
-            <p class="incoming">鎌倉駅ならどこで落ち合おうか？</p>
-            <p class="outgoing">東口の方が買い物し易いし、じゃあ東口？</p>
-            <p class="incoming">着いたら最初にどこ行きたい？</p>
-            <p class="outgoing">小町通りかな！</p>
-            <p class="incoming">そこってどんなところ？</p>
-            <p class="outgoing">昔の街並みが残ってて歩きまわれるし、いいよね！</p>
-            <p class="incoming">歩くなら何か持ってくものある？</p>
-            <p class="outgoing">歩きやすい靴と、お菓子でも。</p>
-            <p class="incoming">途中で食べ歩きもしたいな、何食べたい？</p>
-            <p class="outgoing">あんぱんとカツサンドがいいな！</p>
-            <p class="incoming">お昼は何系がいい？</p>
-            <p class="outgoing">定食系もアリがんばるけど、寿司もだいすきだよ！</p>
-            <p class="incoming">お店は予約しとく？</p>
-            <p class="outgoing">定食屋はいらずでも、寿司は予約したほうがいいね！</p>
-            <p class="incoming">午後は海の方にも行けるかな？</p>
-            <p class="outgoing">由比ヶ浜のビーチ歩こうか！</p>
-            <p class="incoming">海までは何で行こう？</p>
-            <p class="outgoing">電車で行こう！</p>
-            <p class="incoming">海辺で何したい？</p>
-            <p class="outgoing">おしゃべりして浜辺歩こうか！</p>
-            <p class="incoming">そういえば写真撮るの好きだったよね、何撮る？</p>
-            <p class="outgoing">風のなびくビーチ並木道写真撮ろうか！</p>
-            <p class="incoming">カメラ持ってくの？</p>
-            <p class="outgoing">ええ、持っていくよ！</p>
-            <p class="incoming">休憩するならどんなカフェがいい？</p>
-            <p class="outgoing">あんまり忙しそうな所、リラックスできるカフェ行こうか！</p>
-            <p class="incoming">甘いものだったら何が好き？</p>
-            <p class="outgoing">ミルクマフィン！</p>
-            <p class="incoming">夕方はどの辺にいたい？</p>
-            <p class="outgoing">由比ヶ浜でぶーっと海を見ながら飲める所にいきたいな！</p>
-            <p class="incoming">帰りにお土産も見たいね、何買う？</p>
-            <p class="outgoing">鎌倉びるまんやおしゃまんじょ買いたいな！</p>
-            <p class="incoming">家族の分も買ってく？</p>
-            <p class="outgoing">うん、家族の分も一緒に買いたいな！</p>
-            <p class="incoming">晩ごはんは向こうで食べる？</p>
-            <p class="outgoing">向こうで食べるの、ちょっと時間かかるじゃん！</p>
-            <p class="incoming">帰りは何時くらいがいい？</p>
-            <p class="outgoing">7時頃には元の電車で戻りたいな！</p>
-            <p class="incoming">ちなみに雨降ったらどうする？</p>
-            <p class="outgoing">傘持参！</p>
-            <p class="incoming">雨の日でも行けるところ知ってる？</p>
-            <p class="outgoing">長谷寺は雨でも行けるし、案内所あるの！</p>
-            <p class="incoming">服装どうしようかな、何着てく？</p>
-            <p class="outgoing">動きやすい服で、雨でも降れば防風コートは必需！</p>
-            <p class="incoming">靴はスニーカーでいいかな？</p>
-            <p class="outgoing">スニーカーでいいけど、履き疲れたら足を冷やさないでね！</p>
-            <p class="incoming">予算はどれくらい考えとけばいい？</p>
-            <p class="outgoing">5千円〜7千円くらいなら足りるはず！</p>
-            <p class="incoming">現金も必要かな？</p>
-            <p class="outgoing">おおらかに使ったほうが、おみやげも買えるし！</p>
-          </div>
-        </details>
-        <details class="tile chat-ideas">
-          <summary>v4 ／ 48文字 ／ 2回目　送信27通・430字　全文を読む</summary>
-          <p>原文と完全一致。生成 32.63秒、復号と拒否試験 54.95秒。感嘆符で終わった返信は27通です。</p>
-          <div class="chat-thread" tabindex="0" role="region" aria-label="v4 ／ 48文字 ／ 2回目。左は固定の質問、右は生成した返信">
-            <p class="incoming">土曜日、鎌倉に遊びに行かない？</p>
-            <p class="outgoing">ええ！</p>
-            <p class="incoming">朝は何時ごろにする？</p>
-            <p class="outgoing">朝は9時前後で！</p>
-            <p class="incoming">鎌倉駅ならどこで落ち合おうか？</p>
-            <p class="outgoing">東口か西口で！</p>
-            <p class="incoming">着いたら最初にどこ行きたい？</p>
-            <p class="outgoing">小町通りでパフォーマンス楽しむぞ！</p>
-            <p class="incoming">そこってどんなところ？</p>
-            <p class="outgoing">小町通りはお寺も店も並んで、観光名所や！</p>
-            <p class="incoming">歩くなら何か持ってくものある？</p>
-            <p class="outgoing">水筒でしょ！</p>
-            <p class="incoming">途中で食べ歩きもしたいな、何食べたい？</p>
-            <p class="outgoing">もんじゃきんぴらとあんまんがおすすめやで！</p>
-            <p class="incoming">お昼は何系がいい？</p>
-            <p class="outgoing">カレーランチがんばるやで！</p>
-            <p class="incoming">お店は予約しとく？</p>
-            <p class="outgoing">予約じゃ時間もつかるから、行きたがりゃ行こうか！</p>
-            <p class="incoming">午後は海の方にも行けるかな？</p>
-            <p class="outgoing">由比がんがん走って海まで行こか！</p>
-            <p class="incoming">海までは何で行こう？</p>
-            <p class="outgoing">バスで行こか！</p>
-            <p class="incoming">海辺で何したい？</p>
-            <p class="outgoing">ビール飲もうか！</p>
-            <p class="incoming">そういえば写真撮るの好きだったよね、何撮る？</p>
-            <p class="outgoing">富士山並びの風景写真撮ってこか！</p>
-            <p class="incoming">カメラ持ってくの？</p>
-            <p class="outgoing">持ってきたろか！</p>
-            <p class="incoming">休憩するならどんなカフェがいい？</p>
-            <p class="outgoing">カモミールが飲めるんじゃなきゃダメやなー！</p>
-            <p class="incoming">甘いものだったら何が好き？</p>
-            <p class="outgoing">バームクリーム系で甘くて濃厚な物が好きやなー！</p>
-            <p class="incoming">夕方はどの辺にいたい？</p>
-            <p class="outgoing">由比が浜のそそり場とかでゆったりしてええなー！</p>
-            <p class="incoming">帰りにお土産も見たいね、何買う？</p>
-            <p class="outgoing">小町通りで買える限定の御神籠とかが欲しかったりやなー！</p>
-            <p class="incoming">家族の分も買ってく？</p>
-            <p class="outgoing">めっちゃ買わんとこやから親とか喜ぶやろなー！</p>
-            <p class="incoming">晩ごはんは向こうで食べる？</p>
-            <p class="outgoing">うへー、やっぱ鎌倉なら海鮮フライでしょ！</p>
-            <p class="incoming">帰りは何時くらいがいい？</p>
-            <p class="outgoing">8時すぎぐらいが丁度いいなー！</p>
-            <p class="incoming">ちなみに雨降ったらどうする？</p>
-            <p class="outgoing">小町通りが濡れても文句ないから大丈夫やろな！</p>
-            <p class="incoming">雨の日でも行けるところ知ってる？</p>
-            <p class="outgoing">長谷寺の建物なら屋内だから安心やな！</p>
-            <p class="incoming">服装どうしようかな、何着てく？</p>
-            <p class="outgoing">軽い服でいくと動きやすいでしょ！</p>
-            <p class="incoming">靴はスニーカーでいいかな？</p>
-            <p class="outgoing">スニーカーなら歩きずっぽいな！</p>
-            <p class="incoming">予算はどれくらい考えとけばいい？</p>
-            <p class="outgoing">食事と飲む物くらいで3000円足らずやな！</p>
-            <p class="incoming">現金も必要かな？</p>
-            <p class="outgoing">小売店とかで使わなきゃな！</p>
-          </div>
-        </details>
-      </section>
-      </details>
-
-      <details class="tile archive">
-        <summary>以前のモデル実験と比較（v1〜v3）</summary>
-      <section class="section" id="long-chat" aria-labelledby="long-chat-title">
-        <div class="section-heading">
-          <div>
-            <p class="kicker">QWEN3 8B ／ 2026.12.30 ／ v2・v3 の記録</p>
-            <h2 id="long-chat-title">温度だけを変えた試験</h2>
-          </div>
-          <p>v3 での返信は初回が27通・543字、追加の確認が25通・520字。どちらも復号できましたが、目標の500字を43字と20字超えました。48文字と100文字は両方式で生成上限に達しました。</p>
-        </div>
-        <div class="tile pilot-panel">
-          <table aria-label="各条件1回ずつ、計8回の送信実験" aria-describedby="long-chat-note">
-            <thead><tr><th scope="col">原文</th><th scope="col">ビット</th><th scope="col">v2<br>温度 1.21</th><th scope="col">v3<br>温度 1.60</th></tr></thead>
-            <tbody>
-              <tr data-sample="37"><th scope="row">37文字</th><td>600</td><td data-version="v2">上限到達</td><td data-version="v3" class="verified">543字<span>27通 ／ 1.10 bit/字</span></td></tr>
-              <tr data-sample="48"><th scope="row">48文字</th><td>656</td><td data-version="v2">上限到達</td><td data-version="v3">上限到達</td></tr>
-              <tr data-sample="100"><th scope="row">先頭<br>100文字</th><td>1048</td><td data-version="v2">上限到達</td><td data-version="v3">上限到達</td></tr>
-              <tr data-sample="tail"><th scope="row">末尾<br>6文字</th><td>288</td><td data-version="v2" class="verified">349字<span>21通 ／ 0.83 bit/字</span></td><td data-version="v3" class="verified">254字<span>9通 ／ 1.13 bit/字</span></td></tr>
-            </tbody>
-          </table>
-          <div class="pilot-checks">
-            <h3>モデルと圧縮は共通。候補の重みだけを変更</h3>
-            <dl>
-              <div><dt>読み方</dt><dd id="long-chat-note">各条件1回、計8回の記録です。原文と完全一致し、別鍵・欠落・順序変更を拒否した場合に、自分の返信の字数・通数・1字あたりのビット数を表示しています。上限到達は最大36通、各64字の制限内で返信を作り切れなかった試行です。</dd></div>
-              <div><dt>追加の確認</dt><dd>表の8試行とは別に、ローカル画面から v3 の37文字をもう一度試しました。600ビットを520字で運び、送信1字あたり1.15ビットでした。400〜500字の目標には未達です。</dd></div>
-              <div><dt>新潟の例</dt><dd>全106文字を先頭100文字と末尾6文字に分け、別々の鍵で試しました。末尾だけが成功したため、全文の復元には至っていません。</dd></div>
-              <div><dt>自然さの課題</dt><dd>v3 は低確率の語も選ばれやすくなります。待ち合わせの質問に別の駅名で答えるなど、文脈に合わない返信もありました。試行数が少なく、安定した改善は確認できていません。</dd></div>
-            </dl>
-          </div>
-          <p class="pilot-note"><a class="text-link" href="./model.html">手元で試す</a>　<a class="text-link" href="./pages/data/long-chat.json">8試行の数値データ</a>　<a class="text-link" href="#qwen3-chat">従来版の会話全文</a></p>
-        </div>
-      </section>
-      <section class="section" id="qwen3-chat" aria-labelledby="qwen3-chat-title">
-        <div class="section-heading">
-          <div>
-            <p class="kicker">QWEN3 8B ／ 従来版 v1 の実測記録</p>
-            <h2 id="qwen3-chat-title">鎌倉に遊びに行かない？</h2>
-          </div>
-          <p>友達の質問は固定し、返信の候補を Qwen3 で毎回計算しました。受信側ではモデルを再起動し、同じ質問列と共有鍵を使って送信文から秘密文を復元しました。</p>
-        </div>
-        <div class="tile pilot-panel">
-          <div class="pilot-checks">
-            <h3>6文字を24通・433字から復元</h3>
-            <dl>
-              <div><dt>数え方</dt><dd>右側の返信だけを集計しています。6文字の「ゴイゴイスー」は圧縮・暗号化と長さ情報を含めて376ビット、9文字の「スーを差し上げます」は472ビットです。</dd></div>
-              <div><dt>復号を拒否</dt><dd>各記録で、別の鍵、最後の1通の欠落、最初の2通の入れ替えを試し、どの場合も原文を返しませんでした。</dd></div>
-              <div><dt>会話の課題</dt><dd>試行1の後半には「でんじゃねえ」が続きます。試行2には質問に具体的に答えない返信もあります。生成した文をそのまま掲載し、内容の正しさや自然さは保証していません。</dd></div>
-            </dl>
-          </div>
-          <p class="pilot-note">こちらは実験時の記録です。上の固定候補デモとは暗号形式も異なり、ブラウザでの再復号はできません。鍵は保存せず、新しい鍵で再試験できます。
-            <a class="text-link" href="./model.html">手元で再試験する手順へ</a>
-          </p>
-        </div>
-        <details class="tile chat-ideas">
-          <summary>試行 1　6文字 → 送信20通・399字　全文を読む</summary>
-          <p>復元した文「ゴイゴイスー」　原文と完全一致。生成 39.23秒、復号と拒否試験 54.52秒。起動時間を含みます。</p>
-          <div class="chat-thread" tabindex="0" role="region" aria-label="試行1。左は固定の質問、右はQwen3で生成した返信">
-              <p class="incoming">土曜日、鎌倉に遊びに行かない？</p>
-              <p class="outgoing">行くねー！</p>
-              <p class="incoming">朝は何時ごろにする？</p>
-              <p class="outgoing">朝は9時半くらいにでも出かけん？</p>
-              <p class="incoming">鎌倉駅ならどこで落ち合おうか？</p>
-              <p class="outgoing">駅前はちょっと混むかもな、少し奥の交差点で？</p>
-              <p class="incoming">着いたら最初にどこ行きたい？</p>
-              <p class="outgoing">まずは仏がたくさんある寺巡りしたいな！</p>
-              <p class="incoming">そこってどんなところ？</p>
-              <p class="outgoing">お寺の雰囲気や歴史がすごくあって、写真も撮りやすそうなんだ！</p>
-              <p class="incoming">歩くなら何か持ってくものある？</p>
-              <p class="outgoing">水筒と軽めのジャケットくらいで十分かな！</p>
-              <p class="incoming">途中で食べ歩きもしたいな、何食べたい？</p>
-              <p class="outgoing">鎌倉のうどんや汁粉がおすすめだよ！</p>
-              <p class="incoming">お昼は何系がいい？</p>
-              <p class="outgoing">そうね、うどんとか汁粉系が合うかもね！</p>
-              <p class="incoming">お店は予約しとく？</p>
-              <p class="outgoing">予約なしでも大丈夫なお店が多いと思うよ！</p>
-              <p class="incoming">午後は海の方にも行けるかな？</p>
-              <p class="outgoing">海も見たいから、時間があれば行こうね！</p>
-              <p class="incoming">海までは何で行こう？</p>
-              <p class="outgoing">自転車でいけるし、歩くのもいいかもよ！</p>
-              <p class="incoming">海辺で何したい？</p>
-              <p class="outgoing">お昼寝したり、ビーチバレーしようね！</p>
-              <p class="incoming">そういえば写真撮るの好きだったよね、何撮る？</p>
-              <p class="outgoing">景色とか、お笑い写真とか、思いっきり撮ろうね！</p>
-              <p class="incoming">カメラ持ってくの？</p>
-              <p class="outgoing">持っていくよ、写真たくさん撮れるように！</p>
-              <p class="incoming">休憩するならどんなカフェがいい？</p>
-              <p class="outgoing">海が見えるカフェでんじゃねえ？</p>
-              <p class="incoming">甘いものだったら何が好き？</p>
-              <p class="outgoing">ホットカモミールアイスとか、甘いとこあるでんじゃねえ？</p>
-              <p class="incoming">夕方はどの辺にいたい？</p>
-              <p class="outgoing">藤が谷辺りでんじゃねえ？</p>
-              <p class="incoming">帰りにお土産も見たいね、何買う？</p>
-              <p class="outgoing">ちょっとした和菓子とか、おしゃれな雑貨でも買いたいなー。</p>
-              <p class="incoming">家族の分も買ってく？</p>
-              <p class="outgoing">お母さんにもご褒美用のチョコレートとか買いたいな。</p>
-              <p class="incoming">晩ごはんは向こうで食べる？</p>
-              <p class="outgoing">向こうの駅前でちょっとしたうどんとか食べたいなー。</p>
-          </div>
-        </details>
-        <details class="tile chat-ideas">
-          <summary>試行 2　6文字 → 送信24通・433字　全文を読む</summary>
-          <p>復元した文「ゴイゴイスー」　原文と完全一致。生成 31.13秒、復号と拒否試験 51.96秒。起動時間を含みます。</p>
-          <div class="chat-thread" tabindex="0" role="region" aria-label="試行2。左は固定の質問、右はQwen3で生成した返信">
-              <p class="incoming">土曜日、鎌倉に遊びに行かない？</p>
-              <p class="outgoing">行くよ！</p>
-              <p class="incoming">朝は何時ごろにする？</p>
-              <p class="outgoing">七時半ぐらいで出かけたいな。</p>
-              <p class="incoming">鎌倉駅ならどこで落ち合おうか？</p>
-              <p class="outgoing">駅前通りのカフェで待ち合わせどう？</p>
-              <p class="incoming">着いたら最初にどこ行きたい？</p>
-              <p class="outgoing">まずは江の電に乗って鎌倉高校のあたりがいいな。</p>
-              <p class="incoming">そこってどんなところ？</p>
-              <p class="outgoing">昔は学んだ場所だし、それから仁寺川沿いを歩けるからね。</p>
-              <p class="incoming">歩くなら何か持ってくものある？</p>
-              <p class="outgoing">水分補給用のボトルと、ちょっとした軽食は持っていったほうがいいな。</p>
-              <p class="incoming">途中で食べ歩きもしたいな、何食べたい？</p>
-              <p class="outgoing">鎌倉そばや海鮮系の小鉢がおすすめだよ。</p>
-              <p class="incoming">お昼は何系がいい？</p>
-              <p class="outgoing">昼はうどん系が食べたいな。</p>
-              <p class="incoming">お店は予約しとく？</p>
-              <p class="outgoing">予約はなくても大丈夫だよ。</p>
-              <p class="incoming">午後は海の方にも行けるかな？</p>
-              <p class="outgoing">海の方には行けるけど、疲れなさそう？</p>
-              <p class="incoming">海までは何で行こう？</p>
-              <p class="outgoing">バスで行けばいいかな。</p>
-              <p class="incoming">海辺で何したい？</p>
-              <p class="outgoing">ビーチでバーベキューとかして遊ぼうかな。</p>
-              <p class="incoming">そういえば写真撮るの好きだったよね、何撮る？</p>
-              <p class="outgoing">サーファーのポーズとか、夕日がきれいな場所を。</p>
-              <p class="incoming">カメラ持ってくの？</p>
-              <p class="outgoing">持っていくよ。</p>
-              <p class="incoming">休憩するならどんなカフェがいい？</p>
-              <p class="outgoing">落ち着ける木々があるカフェがいいね。</p>
-              <p class="incoming">甘いものだったら何が好き？</p>
-              <p class="outgoing">バニラアイスとか、クリーム系のが好きだよ。</p>
-              <p class="incoming">夕方はどの辺にいたい？</p>
-              <p class="outgoing">海辺の近くの道を歩いたりしてたいな。</p>
-              <p class="incoming">帰りにお土産も見たいね、何買う？</p>
-              <p class="outgoing">鎌倉名物の和菓子とか、雑貨系のが欲しくなーい。</p>
-              <p class="incoming">家族の分も買ってく？</p>
-              <p class="outgoing">まあ、家族の分も一緒に買えると嬉しいな。</p>
-              <p class="incoming">晩ごはんは向こうで食べる？</p>
-              <p class="outgoing">向こうでちょっと軽く食べる予定だよ。</p>
-              <p class="incoming">帰りは何時くらいがいい？</p>
-              <p class="outgoing">午后6時前くらいに帰ろうかな。</p>
-              <p class="incoming">ちなみに雨降ったらどうする？</p>
-              <p class="outgoing">雨降っても行くから、傘持ってきてね。</p>
-              <p class="incoming">雨の日でも行けるところ知ってる？</p>
-              <p class="outgoing">知ってるよ、雨でも大丈夫な場所あるんだ。</p>
-              <p class="incoming">服装どうしようかな、何着てく？</p>
-              <p class="outgoing">軽めの服でいいよ、雨でも動きやすいから。</p>
-          </div>
-        </details>
-        <details class="tile chat-ideas">
-          <summary>試行 3　9文字 → 送信22通・606字　全文を読む</summary>
-          <p>復元した文「スーを差し上げます」　原文と完全一致。生成 37.29秒、復号と拒否試験 71.09秒。起動時間を含みます。</p>
-          <div class="chat-thread" tabindex="0" role="region" aria-label="試行3。左は固定の質問、右はQwen3で生成した返信">
-              <p class="incoming">土曜日、鎌倉に遊びに行かない？</p>
-              <p class="outgoing">いいよ、行きたいな！</p>
-              <p class="incoming">朝は何時ごろにする？</p>
-              <p class="outgoing">朝の8時頃かな？</p>
-              <p class="incoming">鎌倉駅ならどこで落ち合おうか？</p>
-              <p class="outgoing">鎌倉駅で降りたらすぐそばで合流しよう！</p>
-              <p class="incoming">着いたら最初にどこ行きたい？</p>
-              <p class="outgoing">まずは江の電で江の島まで行きたいな！</p>
-              <p class="incoming">そこってどんなところ？</p>
-              <p class="outgoing">江の島は海が近く、風が気持ちいいし、いい写真も撮れるからおすすめだよ！</p>
-              <p class="incoming">歩くなら何か持ってくものある？</p>
-              <p class="outgoing">何か飲み物や軽食持っていくと、疲れないし、道中も楽しめるからいいかも！</p>
-              <p class="incoming">途中で食べ歩きもしたいな、何食べたい？</p>
-              <p class="outgoing">海鮮ものとか、鎌倉名物のうどんとか、ちょっとしたお菓子も楽しいな！</p>
-              <p class="incoming">お昼は何系がいい？</p>
-              <p class="outgoing">カツカレーとか、ちょっと洋風なものが食べたいな！</p>
-              <p class="incoming">お店は予約しとく？</p>
-              <p class="outgoing">予約するといいかも、予約できるお店ならだよね！</p>
-              <p class="incoming">午後は海の方にも行けるかな？</p>
-              <p class="outgoing">海の方も行きたいな、気持ちよく泳げたら最高だよね！</p>
-              <p class="incoming">海までは何で行こう？</p>
-              <p class="outgoing">自転車で行こうかな、風を感じながらのんびり行きたいな！</p>
-              <p class="incoming">海辺で何したい？</p>
-              <p class="outgoing">ビーチでリラックスしたいな、海風の香りをしっかり感じたいな！</p>
-              <p class="incoming">そういえば写真撮るの好きだったよね、何撮る？</p>
-              <p class="outgoing">海の空や夕焼けを撮りたいな、色んな角度から写真を楽しみたいな！</p>
-              <p class="incoming">カメラ持ってくの？</p>
-              <p class="outgoing">うん、持っていくよ、写真をしっかり撮るために大事に使おう！</p>
-              <p class="incoming">休憩するならどんなカフェがいい？</p>
-              <p class="outgoing">ちょっとしたカフェで読書やお茶を楽しめる場所がいいな、静かな空間で話も弾むから。</p>
-              <p class="incoming">甘いものだったら何が好き？</p>
-              <p class="outgoing">チョコレートやアイスキャンディが特に好きだよ、甘さと苦さのバランスが絶妙だから！</p>
-              <p class="incoming">夕方はどの辺にいたい？</p>
-              <p class="outgoing">浜辺近くの場所が好きだな、海の景色を見てリラックスできるから。</p>
-              <p class="incoming">帰りにお土産も見たいね、何買う？</p>
-              <p class="outgoing">鎌倉の特産品とかお手土産にすると楽しそうだな、意外な意外な品も見つかるかも！</p>
-              <p class="incoming">家族の分も買ってく？</p>
-              <p class="outgoing">家族分も一緒に買えると嬉しいな、みんなで一緒に味わえるから！</p>
-              <p class="incoming">晩ごはんは向こうで食べる？</p>
-              <p class="outgoing">向こうの街中にある料亭で食べるのも良さそうだな、雰囲気も楽しめるから！</p>
-              <p class="incoming">帰りは何時くらいがいい？</p>
-              <p class="outgoing">午後六時半ぐらいがちょうどよくない？</p>
-              <p class="incoming">ちなみに雨降ったらどうする？</p>
-              <p class="outgoing">雨降ったって大丈夫だよ、傘持参すれば全然問題ないから！</p>
-          </div>
-        </details>
-      </section>
-      <section class="section" id="pilot" aria-labelledby="pilot-title">
-        <div class="section-heading">
-          <div>
-            <p class="kicker">LOCAL PILOT / QWEN3 8B</p>
-            <h2 id="pilot-title">490字の文章から8文字を復元</h2>
-          </div>
-          <p>ローカルの RTX 4060 Laptop GPU で随筆などの文章を生成した予備試験です。会話デモとはモデルも暗号形式も異なります。同じ8文字を暗号化し、長さ情報を含む448ビットを日本語の文章に埋め込みました。</p>
-        </div>
-        <div class="tile pilot-panel">
-          <ol class="pilot-steps" aria-label="候補を絞った手順">
-            <li><span>01　生成</span><strong>6案</strong><p>5種類の書き出しで生成。最短の437字の案には不自然な表現がありました。</p></li>
-            <li><span>02　読み比べ</span><strong>2案</strong><p>誤字や話の矛盾がある4案を除外。残った2案だけを復号試験に進めました。</p></li>
-            <li><span>03　復号</span><strong>2案とも一致</strong><p>490字と590字の両方で原文を復元。目標の400〜500字に収まる方を選びました。</p></li>
-          </ol>
-          <div class="pilot-checks">
-            <h3>どこまで変えても読めるか</h3>
-            <dl>
-              <div><dt>復元できた</dt><dd>490字の案で、UTF-8 の BOM、改行コード、末尾改行、濁点の表記をまとめて変更。モデルを再起動しても原文と一致しました。</dd></div>
-              <div><dt>復号を拒否</dt><dd>両案で、本文途中の1文字の置換・削除、途中での切断、別の鍵の4条件を試し、いずれも平文を返しませんでした。</dd></div>
-              <div><dt>保証の範囲外</dt><dd>編集した本文の修復、復号に使わない末尾の改変検出、別の端末での再現性。自然さの定量評価や検出率の測定も今後の課題です。</dd></div>
-            </dl>
-          </div>
-          <p class="pilot-note">1件の短文を使った選別後の結果です。6案全体の成功率は測定していません。本文と鍵は非公開です。
-            <a class="text-link" id="pilot-method" href="https://github.com/kinn00kinn/llm-steganography/blob/262592ca1f5acf7421212c53a5cf03889e4e1d17/docs/qwen3-pilot.md">試験条件と再現手順 ↗</a>
-          </p>
-        </div>
-      </section>
-      </details>
-
-      <details class="tile archive">
-        <summary>開発の進捗と工程ごとの検証結果</summary>
-        <aside class="tile progress-card" aria-labelledby="progress-title">
-          <div class="card-heading">
-            <p class="kicker" id="progress-title">PROJECT STATUS</p>
-            <span class="status-pill completed">進行中</span>
-          </div>
-          <p class="progress-value">
-            <strong data-summary="completed_phases">—</strong>
-            <span>/ <span data-summary="total_phases">—</span> 工程</span>
-          </p>
-          <div class="progress-track" aria-hidden="true">
-            <span id="progress-fill"></span>
-          </div>
-          <dl class="progress-meta">
-            <div>
-              <dt>最後に完了</dt>
-              <dd id="last-completed">読み込み中</dd>
-            </div>
-            <div>
-              <dt>次に検証</dt>
-              <dd id="next-phase">読み込み中</dd>
-            </div>
-          </dl>
-        </aside>
-      <section class="section" id="results" aria-labelledby="results-title">
-        <div class="section-heading">
-          <div>
-            <p class="kicker">RESULTS / PHASE 2</p>
-            <h2 id="results-title">暗号化と復号の試験</h2>
-          </div>
-          <p>この集計には文章の生成や埋め込みは含みません。</p>
-        </div>
-        <div class="facts" aria-label="暗号化の試験結果">
-          <article class="fact"><strong data-summary="secure_round_trips">—</strong><span>暗号化・復号の試験ケース</span></article>
-          <article class="fact"><strong data-summary="public_samples">—</strong><span>公開用の固定文</span></article>
-          <article class="fact"><strong data-summary="exact_public_samples">—</strong><span>固定文の復号が完全一致</span></article>
-        </div>
-        <div class="result-grid">
-          <article class="tile result-card">
-            <span class="status-pill completed">検証済み</span>
-            <h3>秘密文を暗号化して復元できる</h3>
-            <p>
-              100文字までのUnicode文字列を正規化・圧縮・認証付き暗号化し、同じ鍵で完全に戻せます。
-            </p>
-            <ul class="check-list">
-              <li>256-bit master keyと用途別subkey</li>
-              <li>XChaCha20-Poly1305とrandom nonce</li>
-              <li>wrong key・改ざん・破損を拒否</li>
-            </ul>
-            <a class="text-link" href="#samples">生成済みサンプルで確認 <span>→</span></a>
-          </article>
-
-          <article class="tile result-card pending-card" id="comparison">
-            <span class="status-pill research">品質比較は未完了</span>
-            <h3>会話全体の評価 ／ 通常の文章との比較は準備中です</h3>
-            <p>
-              返信1通ごとの予備評価を実施しました。会話全体での検証は今後の課題です。
-            </p>
-            <div class="future-comparison" aria-label="公開結果に必要な検証">
-              <span>同じ条件で作った通常文と埋め込み文</span>
-              <span>秘密文が一文字も違わず復元できた記録</span>
-              <span>文字数・容量・自然さを比較できる数値</span>
-            </div>
-          </article>
-        </div>
-      </section>
-      <section class="section" id="samples" aria-labelledby="samples-title">
-        <div class="section-heading">
-          <div>
-            <p class="kicker">FIXED TEST CASES</p>
-            <h2 id="samples-title">暗号化と復元の確認</h2>
-          </div>
-          <p>
-            実際の秘密ではなく、5種類の架空の固定文を暗号化し、
-            同じ鍵で元どおり復元できるかを確認したテストです。
-          </p>
-        </div>
-
-        <div class="tile sample-panel">
-          <nav class="sample-tabs" id="sample-list" aria-label="公開サンプル一覧"></nav>
-          <article class="sample-detail" id="sample-detail" aria-live="polite"></article>
-        </div>
-      </section>
       <section class="section" id="phases" aria-labelledby="phases-title">
         <div class="section-heading">
-          <div>
-            <p class="kicker">ROADMAP</p>
-            <h2 id="phases-title">フェーズ別の進捗</h2>
-          </div>
-          <p>フェーズを選ぶと、完了条件・検証結果・ソースを確認できます。</p>
+          <div><p class="kicker">03　研究の進捗</p><h2 id="phases-title">できたことと、次の課題</h2></div>
+          <p>自由文で100文字のメモを合計500字以内に収め、正確に復元するのが目標です。公開例で試して、結果を比べてみてください。</p>
         </div>
-
-        <div class="phase-layout">
-          <div class="tile phase-index">
-            <div id="active-phase-list" class="phase-list" aria-label="完了済みと次のフェーズ"></div>
-            <details class="planned-phases">
-              <summary>その後の計画 <span id="planned-count"></span></summary>
-              <div id="planned-phase-list" class="phase-list" aria-label="計画中のフェーズ"></div>
-            </details>
-          </div>
-          <article class="tile phase-detail" id="phase-detail" aria-live="polite"></article>
+        <div class="tasks">
+          <article>
+            <span class="state done">確認済み</span>
+            <h3>短いメモの復元</h3>
+            <p>自由文で6文字を復元。PC版では送信文と鍵を別々に保存して、画面を開き直してから検証できます。</p>
+            <a href="./model.html">自分のPCで復元する →</a>
+          </article>
+          <article>
+            <span class="state next">次に計測</span>
+            <h3>500字で運べる情報量</h3>
+            <p>100文字の公開例には1,048ビット、500字なら1字あたり約2.10ビットが必要です。6文字の実測は約1.52ビット。100文字の目標は未達です。</p>
+            <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/character-rate.md">必要な情報量を検算する ↗</a>
+          </article>
+          <article id="evaluation">
+            <span class="state">予備評価</span>
+            <h3>日本語の自然さ</h3>
+            <p>鎌倉の台本を使った32組の返信で、埋め込み時の自然さは AI 採点で平均3.66 / 5。会話全体を人が読んだときの評価はこれからです。</p>
+            <a href="./review.html">条件を伏せて採点する →</a>
+          </article>
+          <article>
+            <span class="state">未計測</span>
+            <h3>生成と復元の時間</h3>
+            <p>自由文の4案で測ったのは合計時間です。次は同じメモで生成と復元を別々に測り、送信字数と一緒に比べます。</p>
+            <a href="./model.html#repeat">4案の条件を確認する →</a>
+          </article>
+        </div>
+        <div class="roadmap">
+          <h3>開発工程と完了条件</h3>
+          <p>Phase 0〜4 の5工程が完了。次は Phase 5A です。予備計測15件から、条件を固定した100〜1,000件の計測に進みます。上の試作結果は、工程の完了判定と分けています。</p>
+          <details>
+            <summary>全工程の状況・実装・テストを見る</summary>
+            <div id="phase-list"><p>進捗データを読み込むには JavaScript が必要です。</p></div>
+          </details>
+          <p class="resources"><a href="https://github.com/kinn00kinn/llm-steganography/blob/main/docs/roadmap.md">ロードマップ ↗</a>
+            <a href="./records.html#kamakura">記事の鎌倉の会話全文</a>
+            <a href="./comparison.html#selection">名前を使う方式の実験</a>
+            <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/CONTRIBUTING.md">開発に参加する ↗</a></p>
         </div>
       </section>
-      </details>
-
-      <div class="load-error" id="load-error" role="alert" hidden>
-        結果データを読み込めませんでした。
-        <a href="./pages/data/phase-results.json">公開JSONを直接確認してください。</a>
-      </div>
-
-      <noscript>
-        <section class="noscript-message">
-          <h2>結果の表示にはJavaScriptが必要です</h2>
-          <p>
-            入力や外部通信には使用しません。静的な結果は
-            <a href="./pages/data/phase-results.json">公開JSON</a>からも確認できます。
-          </p>
-        </section>
-      </noscript>
     </main>
-
     <footer>
       <div class="footer-inner">
-        <span>公開用の架空サンプルのみを掲載しています。</span>
+        <span>llm-steganography</span>
         <div>
-          <a href="./pages/data/phase-results.json">結果JSON</a>
-          <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/SECURITY.md">Security</a>
+          <a href="./records.html">過去の実験記録</a>
+          <a href="./pages/data/phase-results.json">進捗データ</a>
+          <a href="https://github.com/kinn00kinn/llm-steganography/blob/main/SECURITY.md">鍵の管理</a>
         </div>
       </div>
     </footer>

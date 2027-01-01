@@ -5,7 +5,11 @@
 短いメモを共有鍵で暗号化し、Qwen3 が予測した次の語を選びながら、日本語のチャットに埋め込む実験です。
 受信側が使うのは **送信文、共有鍵、同じ版のプログラムとモデル** です。話題や相手の発言は共有しません。
 
-[仕組みと検証結果](docs/open-chat.md) ・ [ローカル版の起動手順](https://s.kinn-kinn.com/llm-steganography/model.html) ・ [ブラウザだけで試せる固定候補デモ](https://s.kinn-kinn.com/llm-steganography/#chat)
+[プロジェクトサイト](https://s.kinn-kinn.com/llm-steganography/) ・ [仕組みと検証結果](docs/open-chat.md) ・ [ローカル版の起動手順](https://s.kinn-kinn.com/llm-steganography/model.html) ・ [ブラウザだけで試せる固定候補デモ](https://s.kinn-kinn.com/llm-steganography/#chat)
+
+自由文で「ゴイゴイスー」を埋め込んだ4案はすべて復元に成功し、採用した送信文は合計189字でした。4案の生成・採点とモデル再起動後の復元確認を含めて約195秒です。
+
+[LLM なし・ありの送信文を並べて読む](https://s.kinn-kinn.com/llm-steganography/#compare) ・ [記事の鎌倉の会話を全27通読む](https://s.kinn-kinn.com/llm-steganography/records.html#kamakura) ・ [次の課題と進捗](https://s.kinn-kinn.com/llm-steganography/#phases)
 
 ## 手元の PC で試す
 
@@ -20,7 +24,7 @@ Set-Location llm-steganography
 初回は Python 環境を準備します。「自由文」を実行すると、必要なモデルと推論環境も取得します（最大約6.5 GB）。試験機は RTX 4060 Laptop 8 GB、メモリ16 GB です。次回は `start-chat.cmd` をダブルクリック、終了は端末で Ctrl+C です。
 
 1. **送信**　「自由文 ／ Qwen3」で、まず短い例文を1案だけ試してください。メモは NFC 正規化後100文字まで。絵文字や改行も使えます。
-2. **鍵**　事前に共有した `.key` があれば、選んでから「会話を作る」を押します。指定しなければ、その回の鍵を発行します。
+2. **鍵**　事前に共有した `.key` があれば、選んでから「会話を作る」を押します。指定しなければ、その回の鍵を発行します。初回は「取得して会話を作る」と表示されることがあります。
 3. **保存**　検証が終わったら、自分の送信文だけを1行1通で収めた `.txt` を保存します。新規発行の場合は鍵も保存し、本文とは別の経路で共有してください。
 4. **復元**　同じ版を起動し直し、「ファイルから復元」で `.txt` と `.key` を選びます。話題、ファイル名、候補番号の指定は不要です。
 

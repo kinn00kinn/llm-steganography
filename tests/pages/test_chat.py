@@ -42,7 +42,9 @@ def test_chat_assets_are_pinned() -> None:
     assert 'id="chat-status"' in html
     assert "LLM 推論なし" in html
     assert 'id="chat-verify"' in html
-    assert html.split('id="situations"', 1)[1].split("</details>", 1)[0].count("<li>") == 20
+    assert 'id="situations"' not in html
+    assert 'id="chat"' in html and 'id="chat-restore"' in html
+    assert "固定の4択" in html and "自由入力と Qwen3 はPC版" in html
 
 
 @pytest.fixture
