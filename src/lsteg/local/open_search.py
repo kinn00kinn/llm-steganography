@@ -49,14 +49,17 @@ def search(
     start = time.perf_counter()
     secret = normalize_secret(secret)
     repair = revision == REVISION
-    best: tuple[tuple[int, ...], int, Messages] | None = None
+    best: tuple[tuple[int, ...], int, Messages, str] | None = None
     records: list[dict[str, object]] = []
     for i in range(1, options.attempts + 1):
         progress(f"候補 {i} / {options.attempts} を生成・検証中")
         try:
             replies, score = propose(secret, master, i)
             rows = parse_lines(lines(replies))
-            if len(rows) < 2 or read(rows, master, False) != secret:
+            if len(rows) < 2:
+                raise InvalidCoverError
+            restored = read(rows, master, False)
+            if restored != secret:
                 raise InvalidCoverError
             if repair:
                 for j in range(len(rows)):
@@ -72,7 +75,7 @@ def search(
             defects = rank.defects + repeats
             order = (rank.over_budget, defects, rank.cost - score, rank.characters, -score)
             if best is None or order < best[0]:
-                best = (order, i, rows)
+                best = (order, i, rows, restored)
             records.append(
                 dict(
                     status="verified",
@@ -101,7 +104,7 @@ def search(
         if all(r["status"] == "capacity" for r in records):
             raise OllamaDirectCapacityError("no complete chat")
         raise InvalidCoverError
-    _, selected, messages = best
+    _, selected, messages, restored = best
     progress("採用案の別鍵・欠落・順序・編集を確認中")
     checks = verify_rejections(lambda m, k: read(m, k, False), messages, master, edit=True)
     elapsed = round(time.perf_counter() - start, 3)
@@ -121,5 +124,5 @@ def search(
             search_seconds=elapsed,
         ),
         messages,
-        secret,
+        restored,
     )

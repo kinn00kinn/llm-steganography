@@ -10,11 +10,10 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from qwen3_cover import server
-
 from lsteg.local.samples import SAMPLES
 from lsteg.local.transcript import lines, parse_lines, verify_rejections
 from lsteg.model.qwen3_local import Qwen3Source
+from lsteg.model.qwen3_runtime import server
 from lsteg.payload import generate_master_key
 from lsteg.steg.compact_cover import InvalidCoverError, transport_bits
 from lsteg.steg.ollama_direct import OllamaDirectCapacityError, OllamaDirectDeterminismError

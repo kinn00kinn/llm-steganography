@@ -9,21 +9,22 @@ from lsteg.cli import main
 from lsteg.payload import MASTER_KEY_SIZE, read_master_key
 
 
-def test_root_help_lists_planned_commands(capsys: pytest.CaptureFixture[str]) -> None:
+def test_root_help_points_to_the_working_lab(capsys: pytest.CaptureFixture[str]) -> None:
     assert main([]) == 0
 
     output = capsys.readouterr().out
-    for command in ("keygen", "encode", "decode", "benchmark"):
-        assert command in output
+    assert "keygen" in output and "start-chat.cmd" in output
 
 
 @pytest.mark.parametrize("command", ["encode", "decode", "benchmark"])
-def test_future_commands_are_explicit_stubs(
+def test_unimplemented_commands_are_not_advertised(
     command: str,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    assert main([command]) == 2
-    assert f"steg {command}: not implemented yet" in capsys.readouterr().out
+    with pytest.raises(SystemExit) as error:
+        main([command])
+    assert error.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
 
 
 def test_keygen_creates_default_key_without_disclosing_it(

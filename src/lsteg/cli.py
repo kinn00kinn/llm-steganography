@@ -15,7 +15,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Build the public CLI without executing a command."""
     parser = argparse.ArgumentParser(
         prog="steg",
-        description="Shared-key linguistic steganography research toolkit.",
+        description="Shared key management. Run start-chat.cmd for chat encoding and decoding.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
 
@@ -34,25 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Key file to create (default: lsteg.key).",
     )
     keygen.set_defaults(handler=_keygen)
-    _add_stub(commands, "encode", "Encode a secret into cover text (Phase 6+).")
-    _add_stub(commands, "decode", "Decode a secret from cover text (Phase 6+).")
-    _add_stub(commands, "benchmark", "Run capacity and quality benchmarks (Phase 5+).")
     return parser
-
-
-def _add_stub(
-    commands: argparse._SubParsersAction[argparse.ArgumentParser],
-    name: str,
-    help_text: str,
-) -> None:
-    command = commands.add_parser(name, help=help_text, description=help_text)
-    command.set_defaults(handler=_not_implemented)
-
-
-def _not_implemented(args: argparse.Namespace) -> int:
-    command = str(args.command)
-    print(f"steg {command}: not implemented yet")
-    return 2
 
 
 def _keygen(args: argparse.Namespace) -> int:

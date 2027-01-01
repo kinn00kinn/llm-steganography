@@ -1,14 +1,25 @@
 from __future__ import annotations
 
+import json
 import unicodedata
+from contextlib import nullcontext
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
+from lsteg.local import chat
+from lsteg.local.assets import Assets
+from lsteg.local.exchange import Receive, export_key, parse_request
 from lsteg.model.ollama_api import OllamaLogprobResponse, OllamaRequestMetrics, OllamaTokenCandidate
-from lsteg.payload import generate_master_key
+from lsteg.payload import encode_compact_secure_text_payload, generate_master_key
+from lsteg.payload.compact_crypto import (
+    COMPACT_META_SIZE,
+    COMPACT_NONCE_SIZE,
+    EncodedCompactSecureTextPayload,
+)
 from lsteg.reporting.chat_robustness import check_chat
-from lsteg.steg import open_chat, qwen3_chat
+from lsteg.steg import compact_cover, open_chat, qwen3_chat
 from lsteg.steg.compact_cover import InvalidCoverError, transport_bits
 from lsteg.steg.ollama_direct import OllamaDirectCapacityError
 from lsteg.steg.qwen3_chat import (
@@ -215,3 +226,61 @@ def test_open_chat_uses_only_sent_text_even_when_receiver_has_no_scenario(
             open_chat.decode_open(ScriptedModel(), damaged, key)
     with pytest.raises(InvalidCoverError):
         open_chat.decode_open(ScriptedModel(), messages, generate_master_key())
+
+
+def test_independent_chat_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exercise the actual codec, changing only the model backend for CI."""
+    prompts: list[str] = []
+    nonces: list[bytes] = []
+    score_inputs: list[str] = []
+    original = encode_compact_secure_text_payload
+
+    def encrypt(text: str, master: bytes, *, dense: bool) -> EncodedCompactSecureTextPayload:
+        packet = original(text, master, dense=dense)
+        assert dense and packet.normalized_text == "合図はが。"
+        nonces.append(packet.frame[COMPACT_META_SIZE : COMPACT_META_SIZE + COMPACT_NONCE_SIZE])
+        return packet
+
+    def source(_: object) -> ScriptedModel:
+        model = ScriptedModel()
+        model.prompts = prompts
+        return model
+
+    def score(_: object, topic: str, rows: tuple[str, ...]) -> int:
+        score_inputs.append(topic)
+        return 80
+
+    def no_legacy(*_: object) -> None:
+        pytest.fail("unnecessary scenario data")
+
+    monkeypatch.setattr(Assets, "prepare", lambda *_: None)
+    monkeypatch.setattr(chat, "server", lambda *_: nullcontext(object()))
+    monkeypatch.setattr(chat, "Qwen3Source", source)
+    monkeypatch.setattr(chat, "judge", score)
+    monkeypatch.setattr(compact_cover, "encode_compact_secure_text_payload", encrypt)
+    monkeypatch.setattr(chat, "phrasebook", no_legacy)
+    monkeypatch.setattr(chat, "candidate_versions", no_legacy)
+    assets = Assets(tmp_path, tmp_path, tmp_path)
+    master = generate_master_key()
+    topic = "初めて行く場所の話"
+    text = "合図はが。"
+    request = dict(
+        version="open", text="合図はか\u3099。", topic=topic, early=False, key=export_key(master)
+    )
+    job = parse_request("/encode", json.dumps(request).encode())
+    result = chat.make_lab(assets).exchange(job, lambda _: None)
+    assert len(set(nonces)) == len(nonces) == 4
+    assert score_inputs == [topic] * 4
+    assert result["restored"] == text and "key" not in result
+    turns = result["turns"]
+    assert isinstance(turns, list)
+    messages = tuple(t[1] for t in turns)
+    assert prompts
+    assert all(topic not in p and text not in p for p in prompts)
+    prompts.clear()
+    received = chat.make_lab(assets).exchange(
+        Receive("auto", messages, master, False), lambda _: None
+    )
+    assert received == {"version": "open", "restored": text}
+    assert prompts and all(topic not in p and text not in p for p in prompts)
+    assert len(score_inputs) == 4

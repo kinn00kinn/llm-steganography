@@ -14,16 +14,15 @@ from lsteg.payload import (
     parse_master_key_file,
     serialize_master_key,
 )
-from lsteg.steg.cast_chat import parse_reply, rows_for
+from lsteg.steg.cast_chat import parse_reply
 from lsteg.steg.cast_script import ROLES
 from lsteg.steg.compact_cover import MAX_COVER_BYTES, InvalidCoverError
 from lsteg.steg.fixed_chat import PhraseRow
-from lsteg.steg.ollama_direct import OllamaDirectCapacityError
 from lsteg.steg.qwen3_chat import CHAT_PROFILES, INCOMING, validate_chat_replies
 
 MAX_REQUEST_BYTES = 48 * 1024
-OPEN_MODES = ("phrases", "names", "open")
-VERSIONS = (*CHAT_PROFILES, "fixed", "cast")
+OPEN_MODES = ("open", "names", "phrases")
+LEGACY_VERSIONS = (*CHAT_PROFILES, "fixed", "cast")
 
 
 class BadInput(ValueError):
@@ -36,6 +35,7 @@ class Send:
     text: str = field(repr=False)
     topic: str = field(default="", repr=False)
     search: Search = field(default_factory=Search)
+    key: bytes | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,15 +83,20 @@ def candidate_versions(request: Receive, book: tuple[PhraseRow, ...]) -> tuple[s
     return tuple(candidates)
 
 
-def _decode_files(
-    version: str, transcript: str, encoded_key: str, recover: bool, *, check: bool
-) -> Receive:
+def _parse_key(encoded_key: object) -> bytes:
     try:
-        if len(encoded_key) != 4 * ((MASTER_KEY_FILE_SIZE + 2) // 3):
+        expected_length = 4 * ((MASTER_KEY_FILE_SIZE + 2) // 3)
+        if not isinstance(encoded_key, str) or len(encoded_key) != expected_length:
             raise ValueError
-        master = parse_master_key_file(base64.b64decode(encoded_key, validate=True))
+        return parse_master_key_file(base64.b64decode(encoded_key, validate=True))
     except ValueError:
         raise BadInput("鍵の形式を確認してください。保存した .key ファイルが必要です。") from None
+
+
+def _decode_files(
+    version: str, transcript: str, encoded_key: object, recover: bool, *, check: bool
+) -> Receive:
+    master = _parse_key(encoded_key)
     try:
         raw = base64.b64decode(transcript, validate=True)
         if len(raw) > MAX_COVER_BYTES:
@@ -122,10 +127,8 @@ def parse_request(path: str, body: bytes) -> Send | Receive:
     version = data.get("version")
     if not isinstance(version, str):
         raise BadInput(invalid)
-    if path == "/encode" and version in (*VERSIONS, *OPEN_MODES, "select"):
-        allowed = {"version", "text"}
-        if version in OPEN_MODES:
-            allowed.update(("topic", "attempts", "early"))
+    if path == "/encode" and version in OPEN_MODES:
+        allowed = {"version", "text", "key", "topic", "attempts", "early"}
         if set(data) - allowed or not isinstance(data.get("text"), str):
             raise BadInput(invalid)
         topic = data.get("topic", "")
@@ -148,19 +151,12 @@ def parse_request(path: str, body: bytes) -> Send | Receive:
             raise BadInput("原文は正規化後の100文字以内で入力してください。") from None
         if not text:
             raise BadInput("原文を入力してください。")
-        if version == "cast":
-            try:
-                rows_for(text)
-            except OllamaDirectCapacityError:
-                raise BadInput(
-                    "名前の相談は圧縮後131バイトまでです。原文を短くするか、固定候補を選んでください。"
-                ) from None
-        return Send(version, text, topic.strip(), options)
-    if path in {"/decode", "/check"} and version in (*VERSIONS, "auto"):
+        key = _parse_key(data["key"]) if "key" in data else None
+        return Send(version, text, topic.strip(), options, key)
+    if path in {"/decode", "/check"} and version in (*LEGACY_VERSIONS, "auto"):
         if (
             set(data) != {"version", "transcript", "key", "recover"}
             or not isinstance(data["transcript"], str)
-            or not isinstance(data["key"], str)
             or type(data["recover"]) is not bool
             or (data["recover"] and (version not in ("auto", "cast") or path == "/check"))
         ):

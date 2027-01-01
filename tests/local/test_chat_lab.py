@@ -5,7 +5,6 @@ import io
 import json
 import re
 import threading
-import time
 import zipfile
 from http.client import HTTPConnection
 from pathlib import Path
@@ -14,9 +13,9 @@ import pytest
 
 from lsteg.local import assets
 from lsteg.local.assets import AssetError, Assets, Download
+from lsteg.local.exchange import Receive, Send
 from lsteg.local.httpd import Lab, LocalServer, Progress
 from lsteg.local.samples import SAMPLES
-from lsteg.steg.compact_cover import InvalidCoverError
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -68,19 +67,10 @@ def test_invalid_download_never_installed(
 
 
 def test_loopback_lab(tmp_path: Path) -> None:
-    ready = threading.Event()
-    release = threading.Event()
-    fake = tmp_path / "exists"
-    fake.touch()
+    def exchange(job: Send | Receive, progress: Progress) -> dict[str, object]:
+        pytest.fail("Static and retired routes cannot start a job")
 
-    def experiment(sample: str, version: str, progress: Progress) -> dict[str, object]:
-        progress("checking")
-        ready.set()
-        if not release.wait(5) or version == "v1":
-            raise InvalidCoverError("private detail")
-        return {"length": len(SAMPLES[sample]), "version": version}
-
-    lab = Lab(Assets(tmp_path, fake, fake), experiment)
+    lab = Lab(Assets(tmp_path, tmp_path / "server", tmp_path / "model"), exchange)
     with LocalServer(lab, ROOT / "local") as server:
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
@@ -97,15 +87,11 @@ def test_loopback_lab(tmp_path: Path) -> None:
             finally:
                 conn.close()
 
-        def finish() -> None:
-            for _ in range(100):
-                if not lab.snapshot()["busy"]:
-                    return
-                time.sleep(0.01)
-            pytest.fail("experiment timed out")
-
         try:
-            assert b"lab.js" in request("/", 200)
+            page = request("/", 200).decode()
+            assert "lab.js" in page and 'id="shared-key"' in page
+            modes = page.split('id="version">', 1)[1].split("</select>", 1)[0]
+            assert re.findall(r'<option value="(\w+)">', modes) == ["open", "names", "phrases"]
             request("/lab.js", 200)
             request("/lab.css", 200)
             assert json.loads(request("/samples", 200)) == SAMPLES
@@ -114,29 +100,9 @@ def test_loopback_lab(tmp_path: Path) -> None:
             request("/run/v2/6", 403, "POST", Origin=server.url)
             request("/run/v2/6", 403, "POST", **{**headers, "Origin": "https://example.org"})
             request("/run/v2/7", 404, "POST", **headers)
-            request("/run/v2/19", 202, "POST", **headers)
-            assert ready.wait(3)
-            request("/run/v2/6", 409, "POST", **headers)
-            assert json.loads(request("/state", 200))["stage"] == "checking"
-            release.set()
-            finish()
-            assert json.loads(request("/state", 200))["result"] == {"length": 19, "version": "v2"}
-            request("/run/v3/106", 404, "POST", **headers)
-            request("/run/v7/37", 404, "POST", **headers)
-            for version in ("v3", "v4", "v5", "v6", "cast", "select", "fixed"):
-                for key in ("37", "48", "100", "tail"):
-                    request(f"/run/{version}/{key}", 202, "POST", **headers)
-                    finish()
-                    state = json.loads(request("/state", 200))
-                    assert state["sample"] == key and state["version"] == version
-                    assert state["result"] == {"length": len(SAMPLES[key]), "version": version}
-            request("/run/v1/9", 202, "POST", **headers)
-            finish()
-            state = json.loads(request("/state", 200))
-            assert state["result"] is None and state["error"]
-            assert "private detail" not in str(state)
+            request("/run/v2/19", 404, "POST", **headers)
+            assert json.loads(request("/state", 200))["result"] is None
         finally:
-            release.set()
             server.shutdown()
             worker.join()
 

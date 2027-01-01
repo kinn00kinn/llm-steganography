@@ -32,7 +32,6 @@ summary { cursor: pointer; font-weight: 700; }
 .heading { padding: .9rem 1.25rem; }
 #thread { background: #eaf0f4; overflow-y: auto; height: clamp(24rem, 59vh, 46rem); padding: 1rem; }
 #thread p { width: fit-content; max-width: 84%; padding: .62rem .95rem; margin: 0 0 .85rem; }
-.incoming { background: white; border-radius: 4px 18px 18px; }
 .outgoing { background: #baf3c6; margin-left: auto !important; border-radius: 18px 4px 18px 18px; }
 #thread .note { margin: 3rem auto; text-align: center; font-size: .9rem; }
 footer { margin-block: 2rem; }
