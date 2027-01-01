@@ -8,13 +8,12 @@ import time
 from pathlib import Path
 from typing import cast
 
-from qwen3_cover import server
-
 from lsteg.local.assets import Assets
 from lsteg.local.open_search import LIMITS, Search, search
 from lsteg.local.open_sender import name_pool
 from lsteg.local.samples import SAMPLES
 from lsteg.model.qwen3_local import Qwen3Source
+from lsteg.model.qwen3_runtime import server
 from lsteg.payload import generate_master_key
 from lsteg.steg.phrase_chat import REVISION, decode_phrases
 

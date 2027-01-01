@@ -9,10 +9,10 @@ from functools import partial
 from pathlib import Path
 
 from benchmark_replies import CONFIG, scene_prompt
-from qwen3_cover import server
 
 from lsteg.local.assets import Assets
 from lsteg.model.qwen3_local import Qwen3Source
+from lsteg.model.qwen3_runtime import server
 from lsteg.steg.frequencies import frequency_table_entropy
 from lsteg.steg.ollama_direct import (
     OllamaCandidateSource,

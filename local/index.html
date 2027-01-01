@@ -12,7 +12,7 @@
   <main>
     <p class="eyebrow">日本語のチャット実験</p>
     <h1>会話にメモを隠す</h1>
-    <p class="lead">自分の文で会話を作り、返信の本文と共有鍵を保存できます。受け取った2つのファイルから、別の画面でもメモを復元できます。</p>
+    <p class="lead">共有鍵でメモを暗号化し、自分の送信文に隠します。受け取った側は本文と同じ鍵でメモを復元できます。話題の指定は不要です。</p>
     <nav class="modes" aria-label="操作を選ぶ">
       <button id="write-mode" type="button" aria-controls="send-panel" aria-pressed="true">会話を作る</button>
       <button id="read-mode" type="button" aria-controls="receive-panel" aria-pressed="false">ファイルから復元</button>
@@ -24,30 +24,23 @@
           <label>例文<select id="sample"><option value="custom">自分で入力</option></select></label>
           <textarea id="original" rows="4" aria-label="隠したいメモ" aria-describedby="length" spellcheck="false" autocomplete="off" placeholder="ここに入力するか、上の例文を選んでください"></textarea>
           <small id="length" aria-live="polite">0 / 100 文字</small>
+          <label class="file">事前に共有した鍵（任意）
+            <input type="file" id="shared-key" accept=".key">
+            <small>選ばない場合は今回の会話用に新しい鍵を作ります。</small>
+          </label>
           <label>会話の方式<select id="version">
-            <optgroup label="台本を共有しない方式">
-              <option value="names">名前の提案 ／ Qwen3</option>
+            <option value="open">自由文 ／ Qwen3</option>
+            <optgroup label="比較用・4語の符号化">
+              <option value="names">名前の提案 ／ Qwen3で採点</option>
               <option value="phrases">名前の提案 ／ LLMなし</option>
-              <option value="open">自由文 ／ Qwen3</option>
-            </optgroup>
-            <optgroup label="従来の比較実験（台本を共有）">
-            <option value="cast">名前の相談　8案から選ぶ</option>
-            <option value="select">鎌倉旅行　3案から選ぶ</option>
-            <option value="v6">v6　Qwen3 と固定候補を比較</option>
-            <option value="fixed">固定候補のみ（LLMなし）</option>
-            <option value="v2">v2　日本語を圧縮</option>
-            <option value="v4">v4　短い返信を優先</option>
-            <option value="v5">v5　低確率の語を抑制</option>
-            <option value="v3">v3　候補の重みを調整</option>
-            <option value="v1">v1　従来版</option>
             </optgroup>
           </select></label>
-          <div id="search-options">
+          <div class="options">
             <label class="file" id="preference-field">送信側だけで使う希望（任意）
-              <input type="text" id="preference" autocomplete="off" maxlength="100" placeholder="例　美術部の新入生の名前">
+              <input type="text" id="preference" autocomplete="off" maxlength="100" placeholder="例　休日に友達と遊んだ話">
             </label>
             <label>候補数の上限<select id="limit">
-              <option>1</option><option>4</option><option selected>16</option><option>64</option><option>256</option>
+              <option>1</option><option selected>4</option><option>16</option><option>64</option><option>256</option>
             </select></label>
             <label><input id="early" type="checkbox" checked>条件を満たしたら途中で終了</label>
           </div>
@@ -63,36 +56,31 @@
           <p id="checks"></p>
           <details id="search" hidden>
             <summary id="picked"></summary>
-            <p id="selection-rule">原文を復元できた会話から選びます。500字を超えた分、表現の重複、字数に1通あたり2を足した値の順に、小さい方を優先します。意味や自然さの採点はしていません。</p>
+            <p>完全復元できた案から、500字を超えた字数、重複などの件数、長さと評価点の順で選びます。評価点は方式ごとの目安です。</p>
             <ol id="attempts"></ol>
           </details>
-          <div id="control" hidden>
-            <p id="difference"></p>
-            <button type="button" id="toggle">固定候補の会話を見る</button>
-          </div>
         </div>
         <details>
           <summary>実行条件とデータの扱い</summary>
           <p>huihui_ai/qwen3-abliterated:8b-v2-q4_K_M と Ollama 0.30.11 の llama-server を使用します。初回は必要なファイルを取得します。モデルは安全性の調整を弱めた派生版で、不適切な表現が出ることがあります。</p>
-          <p>新方式の受信側は、話題や登場人物の設定を使いません。「名前の提案」は語句を4つ並べた返信から読み取り、最後の1通で欠落を補います。「自由文」は共通のモデルで、直近の送信文から次の語を予測します。</p>
-          <p>新潟の例は106文字のため、先頭100文字と末尾6文字を独立に試します。鍵は生成のたびに作り直します。原文と鍵はこのPCで処理し、保存はご自身で行います。メッセージアプリへの送信はありません。</p>
+          <p>自由文は、直前の送信文からQwen3が予測した語の確率を使います。メモを復元するときにも同じモデルが必要です。話題の希望は送信時の採点にだけ使います。</p>
+          <p>比較用の「名前の提案」は4つの語句で48ビットを表します。Qwen3を使う場合も候補の採点だけです。読み取りにモデルは不要で、最後の1通で欠落を補えます。</p>
+          <p>新潟の例は106文字のため、先頭100文字と末尾6文字を独立に試します。鍵を選ぶとその鍵を使い、ダウンロード用の鍵は発行しません。原文と鍵はこのPCで処理し、保存はご自身で行います。メッセージアプリへの送信はありません。</p>
           <p>目標は自分の送信文の合計400〜500字です。モデルの出力には不自然な表現が残ることがあり、毎回同じ会話にはなりません。</p>
         </details>
       </section>
       <section class="panel conversation">
-        <div class="heading"><b id="topic">土曜の予定</b><small>左が友人　右が自分</small></div>
+        <div class="heading"><b id="topic">自由文 ／ Qwen3</b><small>送信する本文</small></div>
         <div id="thread" tabindex="0" role="region" aria-label="会話の全文">
-          <p class="incoming">学園ものの漫画、放送部の部長は行動派の女の子でどう？名前案ほしい！</p>
-          <p class="note">この質問から始まります。復号を確認したら、ここに会話が表示されます。</p>
+          <p class="note">復号を確認した会話がここに表示されます。</p>
         </div>
         <div class="export" id="downloads" hidden>
-          <h2>受け渡すファイル</h2>
+          <h2>ファイルを保存</h2>
           <p id="pair"></p>
           <div class="actions">
             <button id="save-chat" type="button">会話を保存 .txt</button>
             <button id="save-key" type="button">共有鍵を保存 .key</button>
           </div>
-          <p class="hint">両方がそろうとメモを読めます。会話と鍵は別々の経路で渡してください。再読み込みすると、保存していない鍵は失われます。</p>
         </div>
         <details class="export" id="export" hidden>
           <summary>自分の返信だけをコピーする</summary>
